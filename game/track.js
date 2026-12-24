@@ -6,17 +6,17 @@ const Track = (() => {
 
   const INFO = {
     monza: {
-      name: 'Monza', full: 'Autodromo Nazionale Monza', record: 'Lando Norris, McLaren', turns: 11, aero: { cl: 3.5, cd: .98, clX: 2.3, cdX: .66 },
+      name: 'Monza', full: 'Autodromo Nazionale Monza', record: 'Lando Norris, McLaren', turns: 11, spawn: [5380, 74], aero: { cl: 4.0, cd: 1.0, clX: 2.5, cdX: .66 },
       corners: [['Rettifilo', 638], ['Curva Grande', 1128], ['Roggia', 1856], ['Lesmo 1', 2252], ['Lesmo 2', 2572], ['Ascari', 3741], ['Parabolica', 4890]],
       pit: { side: -1, in: 5290, limitIn: 5420, limitOut: 230, out: 430, off: 19, mergeA: 5410, mergeB: 260 },
     },
     spa: {
-      name: 'Spa', full: 'Circuit de Spa-Francorchamps', turns: 19, aero: { cl: 3.9, cd: 1.08, clX: 2.5, cdX: .72 },
+      name: 'Spa', full: 'Circuit de Spa-Francorchamps', turns: 19, spawn: [6775, 42], aero: { cl: 4.7, cd: 1.12, clX: 2.9, cdX: .72 },
       corners: [['La Source', 260], ['Eau Rouge', 940], ['Raidillon', 1080], ['Les Combes', 2325], ['Malmedy', 2516], ['Bruxelles', 2936], ['Pouhon', 3800], ['Fagnes', 4450], ['Stavelot', 4816], ['Paul Frère', 5044], ['Blanchimont', 5900], ['Bus Stop', 6638]],
       pit: { side: -1, in: 6470, limitIn: 6560, limitOut: 130, out: 470, off: 20, mergeA: 6745, mergeB: 100 },
     },
     singapore: {
-      name: 'Singapore', full: 'Marina Bay Street Circuit', turns: 19, aero: { cl: 4.7, cd: 1.32, clX: 3.2, cdX: .92 },
+      name: 'Singapore', full: 'Marina Bay Street Circuit', turns: 19, spawn: [4735, 46], aero: { cl: 5.4, cd: 1.36, clX: 3.5, cdX: .92 },
       corners: [['Sheares', 298], ['Turn 3', 444], ['Turn 5', 848], ['Memorial', 1672], ['Turn 8', 1884], ['Turn 9', 2080], ['Turn 10', 2600], ['Anderson Bridge', 2790], ['Turn 13', 2935], ['Turn 14', 3483], ['Turn 16', 4240], ['Turn 18', 4575]],
       pit: { side: 1, in: 4430, limitIn: 4500, limitOut: 190, out: 405, off: 18, mergeA: 4755, mergeB: 170 },
     },
