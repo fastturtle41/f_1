@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .row b::before{content:none}.t-soft::before,.t-medium::before,.t-hard::before{content:""!important;display:inline-block;width:12px;height:12px;margin-right:8px;border:3px solid #e5202b;vertical-align:-1px;background:#1b1b1d}.t-medium::before{border-color:#f7d120}.t-hard::before{border-color:#f2f2f2}
 #tip{min-height:2.8em;color:var(--dim);font-size:16px;line-height:1.4}
 #start{height:58px;background:var(--red);color:#fff;font:400 32px/1 "Jersey 15",Barlow,sans-serif}#start.on{outline:4px solid #f7d120}
-#padline{margin-top:10px;font-size:15px;color:var(--dim)}#padline.good{color:light-dark(#0b6b34,#6fe08f);font-weight:600}
+#padline{margin-top:10px;font-size:15px;color:var(--dim)}#fan{font-size:13px;color:var(--dim)}#padline.good{color:light-dark(#0b6b34,#6fe08f);font-weight:600}
 .card{position:absolute;background:#17181c;color:#fff;padding:10px 16px}
 #who{right:22px;top:20px;display:flex;gap:14px;align-items:center}#who b{font:italic 900 52px/1 "Barlow Condensed",sans-serif}#who strong,#where strong{display:block;font:400 28px/1.05 "Jersey 15",Barlow,sans-serif}#who span,#where span{color:#c9ccd3;font-size:16px}
 #where{right:22px;bottom:20px;text-align:right}
@@ -65,7 +65,7 @@ body[data-state=drive]:has(#touch:not([hidden])) :is(#foot,#tyres){display:none}
 body:has(#touch:not([hidden])) #dash{right:auto;left:14px;bottom:130px;width:min(200px,calc(100vw - 244px));padding:8px 10px}body:has(#touch:not([hidden])) #gear{font-size:50px}body:has(#touch:not([hidden])) #kmh{font-size:36px}body:has(#touch:not([hidden])) :is(.pedals,#aero){display:none}body:has(#touch:not([hidden])) #map{width:96px;height:96px}
 @media(max-height:519px){body:has(#touch:not([hidden])) #dash{top:10px;bottom:auto;left:auto;right:14px;width:200px}body:has(#touch:not([hidden])) #map{display:none}body:has(#touch:not([hidden])) #left{left:10px;top:10px;width:176px}#mid{top:20%}#msg{font-size:23px}}
 @media(max-height:760px){.row{min-height:36px}.row button{height:36px}.panel{padding-top:12px}.panel h1{font-size:36px}#start{height:50px}#tower li{padding-block:3px}}
-@media(max-width:819px){.panel{width:auto;right:0;top:44%;padding:12px 16px}.panel::after{left:0;right:0;top:-12px;bottom:auto;width:auto;height:12px;background:repeating-linear-gradient(90deg,#d8202a 0 44px,#f2f0ea 44px 88px)}.panel h1{display:none}#who{right:12px;top:12px;padding:8px 12px}#who b{font-size:36px}#who strong{font-size:22px}#where,#tools,#padline{display:none}
+@media(max-width:819px){.panel{width:auto;right:0;top:44%;padding:12px 16px}.panel::after{left:0;right:0;top:-12px;bottom:auto;width:auto;height:12px;background:repeating-linear-gradient(90deg,#d8202a 0 44px,#f2f0ea 44px 88px)}.panel h1{display:none}#who{right:12px;top:12px;padding:8px 12px}#who b{font-size:36px}#who strong{font-size:22px}#where,#tools,#padline,#fan{display:none}
 #left{left:10px;top:64px;width:168px}#tower li{font-size:17px;grid-template-columns:20px 5px 38px 12px 1fr;gap:5px}#tower em{font-size:15px}#head{font-size:20px}#clock{font-size:21px}#map{right:10px;top:64px;width:96px;height:96px}#mid{top:24%;width:92vw}#msg{font-size:22px}#dash{right:10px;bottom:10px;width:210px}#tyres{left:10px;bottom:10px;width:150px;font-size:17px}#foot{bottom:190px;width:94vw}td{padding:4px 5px;font-size:15px}td:nth-child(4){display:none}}
 </style></head><body>
 <div id="frame">
@@ -83,7 +83,7 @@ body:has(#touch:not([hidden])) #dash{right:auto;left:14px;bottom:130px;width:min
     <div id="minis"><button id="tpause">Pause</button><button id="tcam">View</button><button id="tpit">Pit</button><button id="treset">Reset</button></div>
   </div>
   <div id="menu" hidden>
-    <div class="panel"><h1>Pixel GP</h1><div id="rows"></div><p id="tip"></p><button id="start" type="button">Start</button><p id="padline"></p></div>
+    <div class="panel"><h1>Pixel GP</h1><div id="rows"></div><p id="tip"></p><button id="start" type="button">Start</button><p id="padline"></p><p id="fan">A fan game, not an official F1 product.</p></div>
     <div class="card" id="who"></div><div id="tools"><button id="full" type="button">Full screen</button><claude-share></claude-share></div><div class="card" id="where"></div>
   </div>
   <div id="paused" class="over" hidden><div><h2>Paused</h2><p id="why"></p><button type="button" data-act="resume">Continue</button><button type="button" data-act="again">Start again</button><button type="button" data-act="garage">Back to the garage</button></div></div>
