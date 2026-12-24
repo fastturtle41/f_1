@@ -230,7 +230,7 @@ const CarModel = (() => {
     put(new THREE.CircleGeometry(1, D(32)), hole, { rot: [-Math.PI / 2, 0, 0], scale: [.205, .40, 1], pos: [0, .678, .06] });
     const V = a => a.map(p => new THREE.Vector3(...p));
     if (mid) put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(V([[0, .672, .50], [.17, .682, .36], [.225, .70, .02], [.215, .74, -.26], [.12, .77, -.37], [-.12, .77, -.37], [-.215, .74, -.26], [-.225, .70, .02], [-.17, .682, .36]]), true), D(60), .030, D(8), true), flat('rim'));
-    if (fine) put(box(.24, .11, .03), carbon2, { pos: [0, .675, .31], rot: [-.5, 0, 0] });
+    if (fine) { put(box(.25, .10, .03), carbon2, { pos: [0, .655, .335], rot: [-.55, 0, 0] }); put(box(.09, .045, .006), flat('glass', .2, .2), { pos: [0, .668, .322], rot: [-.55, 0, 0] }); for (const x of [-.115, .115]) put(box(.035, .12, .04), carbon, { pos: [x, .655, .33], rot: [-.55, 0, 0] }); }
     const head = [0, .745, -.08];
     put(ball(.128, 28, 20), flat('helmet0', .16), { pos: head, scale: [.93, 1, 1.1] }); put(ball(.131, 24, 10, 0, 7, 0, .62), flat('helmet1', .16), { pos: head, scale: [.93, 1, 1.1] });
     put(ball(.132, 24, 8, Math.PI * .08, Math.PI * .84, 1.28, .50), flat('visor', .05, .6), { pos: head, scale: [.95, 1, 1.1] }); if (mid) put(ball(.17, 16, 10), flat('suit', .9, 0), { scale: [1.05, .5, .7], pos: [0, .60, -.04] });

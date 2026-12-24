@@ -8,7 +8,7 @@ const Track = (() => {
     monza: {
       name: 'Monza', full: 'Autodromo Nazionale Monza', record: 'Lando Norris, McLaren', turns: 11, spawn: [5380, 74], aero: { cl: 4.0, cd: 1.0, clX: 2.5, cdX: .66 },
       corners: [['Rettifilo', 638], ['Curva Grande', 1128], ['Roggia', 1856], ['Lesmo 1', 2252], ['Lesmo 2', 2572], ['Ascari', 3741], ['Parabolica', 4890]],
-      pit: { side: -1, in: 5290, limitIn: 5420, limitOut: 230, out: 430, off: 19, mergeA: 5410, mergeB: 260 },
+      pit: { side: -1, in: 5290, limitIn: 5490, limitOut: 170, out: 430, off: 19, mergeA: 5410, mergeB: 260 },
     },
     spa: {
       name: 'Spa', full: 'Circuit de Spa-Francorchamps', turns: 19, spawn: [6775, 42], aero: { cl: 4.7, cd: 1.12, clX: 2.9, cdX: .72 },
@@ -157,10 +157,13 @@ const Track = (() => {
       for (let i = 0; i < n; i++) Y.push(this.val(this.Y, S[i]));
       for (let r = 0; r < 40; r++) for (let i = 1; i < n - 1; i++) Y[i] = (Y[i - 1] + 2 * Y[i] + Y[i + 1]) / 4;
       Object.assign(p, { X, Z, H, S, Y });
+      // the pit wall: closer to the track than the usual barrier, so the lane has its own room behind it
+      const wall = side > 0 ? this.WL : this.WR, near0 = p.off - 6.6;
+      for (let s = from - 10; s <= to + 10; s++) { const i = this.idx(s), u = Math.min(1, Math.min(s - from + 10, to + 10 - s) / 40); if (wall[i] > near0) wall[i] += (Math.max(near0, this.W[i] + 1.4) - wall[i]) * u * u * (3 - 2 * u); }
       const near = s => { let b = 0, bd = 1e9; for (let i = 0; i < n; i++) { const d = Math.abs(this.delta(S[i], s)); if (d < bd) { bd = d; b = i; } } return b; };
       p.from = near(p.limitIn); p.to = near(p.limitOut);
       // boxes: 11 teams between the straight's ends, first team furthest down the lane
-      const first = near(from) + 24, last = near(p.mergeB) - 24;
+      const first = Math.max(near(from) + 24, p.from + 30), last = Math.min(near(p.mergeB) - 24, p.to - 30); // inside the speed-limited part
       p.box = Array.from({ length: 11 }, (_, i) => Math.round(last - (last - first) * i / 10));
     }
     /** Is s inside the stretch where the pit lane runs beside the track? */

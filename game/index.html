@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pixel GP</title>
+<meta name="claude:search" content="Pixel GP is a Formula 1 racing game drawn in fine pixel art. Drive a 2026 F1 car at Monza, Spa and Singapore, alone against your ghost or in a 22-car race with tyre stops. Works with a controller, keyboard or touch. Also: F1 game, racing simulator, time trial.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,900;1,900&family=Barlow:wght@400;600&family=Jersey+15&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#26282e);--ink:light-dark(#17181c,#f1efe9);--dim:light-dark(#5a5b61,#b9bbc4);--pick:light-dark(#17181c,#f1efe9);--on:light-dark(#fff,#17181c);--line:light-dark(#d8d5cc,#3d4049);--red:light-dark(#c8141f,#e2323c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:#17181c;color:var(--ink);font:17px/1.4 Barlow,"Segoe UI",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+h1,h2,.big{font:400 40px/1 "Jersey 15",Barlow,sans-serif;margin:0}p{margin:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #f7d120;outline-offset:1px}
+#frame{position:fixed;inset:0;overflow:hidden;background:#17181c}#stage{display:block;image-rendering:pixelated;touch-action:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#17181c;color:#f1efe9;font:400 34px/1.2 "Jersey 15",Barlow,sans-serif;text-align:center;padding:20px;z-index:9}
+/* garage */
+#menu{position:absolute;inset:0;pointer-events:none}
+.panel{position:absolute;left:0;top:0;bottom:0;width:min(440px,46vw);background:var(--bg);display:flex;flex-direction:column;pointer-events:auto;padding:20px 22px 16px}
+.panel::after{content:"";position:absolute;left:100%;top:0;bottom:0;width:12px;background:repeating-linear-gradient(#d8202a 0 44px,#f2f0ea 44px 88px)}
+.panel h1{font-size:46px}
+#rows{flex:1;overflow-y:auto;margin:10px -10px 8px;scrollbar-width:thin}
+.row{display:grid;grid-template-columns:104px 38px minmax(0,1fr) 38px;align-items:center;min-height:42px;padding:0 4px 0 10px;border-bottom:1px solid var(--line)}
+.row span{color:var(--dim)}.row b{text-align:center;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row button{height:42px;color:var(--dim);font-size:14px}
+.row.on{background:var(--pick);color:var(--on);border-color:transparent}.row.on span,.row.on button{color:inherit}
+.row b::before{content:none}.t-soft::before,.t-medium::before,.t-hard::before{content:""!important;display:inline-block;width:12px;height:12px;margin-right:8px;border:3px solid #e5202b;vertical-align:-1px;background:#1b1b1d}.t-medium::before{border-color:#f7d120}.t-hard::before{border-color:#f2f2f2}
+#tip{min-height:2.8em;color:var(--dim);font-size:16px;line-height:1.4}
+#start{height:58px;background:var(--red);color:#fff;font:400 32px/1 "Jersey 15",Barlow,sans-serif}#start.on{outline:4px solid #f7d120}
+#padline{margin-top:10px;font-size:15px;color:var(--dim)}#padline.good{color:light-dark(#0b6b34,#6fe08f);font-weight:600}
+.card{position:absolute;background:#17181c;color:#fff;padding:10px 16px}
+#who{right:22px;top:20px;display:flex;gap:14px;align-items:center}#who b{font:italic 900 52px/1 "Barlow Condensed",sans-serif}#who strong,#where strong{display:block;font:400 28px/1.05 "Jersey 15",Barlow,sans-serif}#who span,#where span{color:#c9ccd3;font-size:16px}
+#where{right:22px;bottom:20px;text-align:right}
+#full{position:absolute;right:22px;top:112px;pointer-events:auto;background:#17181c;color:#fff;padding:8px 14px;min-height:40px;font-size:15px}
+/* on track */
+#hud{position:absolute;inset:0;pointer-events:none;color:#fff;font:400 22px/1 "Jersey 15",Barlow,sans-serif}
+.box{background:#17181ce0}
+#left{position:absolute;left:18px;top:18px;width:206px}
+#head{display:flex;justify-content:space-between;align-items:baseline;padding:8px 12px 6px;font-size:26px}#pos{font-size:32px;color:#f7d120}
+#time{display:flex;justify-content:space-between;align-items:baseline;padding:0 12px 8px}#clock{font-size:26px;font-variant-numeric:tabular-nums}#delta{font-size:21px;color:#c9ccd3}
+#hud .good{color:#5fe081}#hud .bad{color:#ff7a75}#hud .warn{color:#f7d120}#hud .cold{color:#8fd0ff}
+#tower{margin:0;padding:0;list-style:none;border-top:2px solid #3b3d45}
+#tower li{display:grid;grid-template-columns:26px 6px 46px 16px 1fr;gap:7px;align-items:center;padding:5px 10px 5px 0;font-size:20px}#tower b{text-align:right;font-weight:400}#tower i{height:17px}#tower em{font-style:normal;text-align:right;color:#c9ccd3;font-size:18px}#tower u{text-decoration:none}
+#tower .wide{grid-column:1/5;padding-left:12px;color:#c9ccd3}#tower .me{background:#f2f0ea;color:#17181c}#tower .me em{color:#17181c}#tower .me u{color:inherit!important}#tower .cut{border-top:2px solid #3b3d45}
+#map{position:absolute;right:18px;top:18px;width:150px;height:150px}
+#mid{position:absolute;left:50%;top:13%;transform:translateX(-50%);text-align:center;width:min(640px,56vw)}
+#msg{display:inline-block;background:#17181ce0;font-size:30px;line-height:1.1}#msg:not(:empty){padding:9px 16px 11px}
+#lights{display:inline-flex;gap:10px;background:#17181c;padding:12px 14px;margin-bottom:12px}#lights i{width:40px;height:40px;background:#33191c}#lights i.on{background:#ff2a22;box-shadow:0 0 22px #ff2a22}
+#foot{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);text-align:center;font:600 17px/1.4 Barlow,sans-serif;width:min(760px,50vw)}#foot div:not(:empty){display:inline-block;background:#17181ce0;padding:6px 14px;margin-top:6px}#stuck{color:#f7d120}
+#dash{position:absolute;right:18px;bottom:18px;padding:11px 14px;width:264px;display:grid;grid-template-columns:auto 1fr auto;gap:7px 14px;align-items:end}
+#revs{grid-column:1/-1;display:grid;grid-template-columns:repeat(12,1fr);gap:3px}#revs i{height:11px;background:#3b3d45}#revs i.on{background:#35c65a}#revs i.on:nth-child(n+5){background:#e2323c}#revs i.on:nth-child(n+9){background:#4a7dff}#revs.flash i{background:#9fc0ff!important}
+#gear{font-size:76px;line-height:.78;min-width:38px}.spd{text-align:right}#kmh{font-size:52px;line-height:.85;font-variant-numeric:tabular-nums}.spd small{font-size:18px;color:#c9ccd3}
+.pedals{display:flex;gap:5px;height:62px}.pedals div{width:10px;background:#3b3d45;display:flex;align-items:flex-end}.pedals i{width:100%;height:0}#thr{background:#35c65a}#brk{background:#e2323c}
+.bar{grid-column:1/-1;height:10px;background:#3b3d45}#ers{display:block;height:100%;background:#f7d120}#ers.hot{background:#ff7bd5}
+#aero{grid-column:1/-1;font-size:20px;color:#c9ccd3}#aero.on{color:#5fe081}#aero.ready{color:#f7d120}
+#tyres{position:absolute;left:18px;bottom:18px;padding:10px 14px;display:grid;grid-template-columns:auto auto;gap:5px 16px;font-size:21px;width:206px}#tyre{grid-column:1/-1;font-size:24px}#pitcall{grid-column:1/-1;font-size:19px;color:#c9ccd3}#pitcall.call{color:#f7d120}#pitcall:empty{display:none}
+/* lists over the race */
+.over{position:absolute;inset:0;background:#17181cb8;display:grid;place-items:center;padding:16px}.over>div{background:var(--bg);padding:24px 26px;width:min(420px,100%);max-height:100%;overflow:auto;border-top:12px solid #d8202a}
+.over button{display:block;width:100%;height:52px;margin-top:10px;background:var(--line);font-weight:600}.over button.on{background:var(--pick);color:var(--on)}
+#why{margin-top:8px;color:var(--dim)}
+#results>div{width:min(660px,100%);display:flex;flex-direction:column}.scroll{overflow:auto;margin:14px 0 6px;flex:1;max-height:min(56vh,560px)}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td{padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}td:first-child{text-align:right;width:34px}td i{display:inline-block;width:6px;height:16px;margin-right:9px;vertical-align:-2px}td:nth-child(n+3){text-align:right}td u{text-decoration:none;font-weight:600;background:#17181c;padding:0 6px}tr.me{background:var(--pick);color:var(--on)}.fast{color:#a03cd8;font-weight:600}tr.me .fast{color:inherit}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* touch */
+#touch{position:absolute;inset:0;pointer-events:none;font:400 24px/1 "Jersey 15",Barlow,sans-serif;color:#fff}#touch>*{pointer-events:auto;touch-action:none;position:absolute;background:#17181cb0;border:2px solid #ffffff55}
+#steer{left:14px;bottom:14px;width:min(220px,calc(100vw - 244px));height:104px;display:grid;place-items:center}#steer i{width:66px;height:66px;background:#f2f0ea}
+#tgas,#tstop{bottom:14px;width:92px;height:120px}#tgas{right:14px;background:#1f7a3ac0}#tstop{right:116px;background:#a3202ac0}#tboost{right:14px;bottom:144px;width:92px;height:50px}#touch #minis{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:none;border:0}#minis button{height:44px;padding:0 12px;font-size:19px;background:#17181cb0;border:2px solid #ffffff55}
+body[data-state=drive]:has(#touch:not([hidden])) :is(#foot,#tyres){display:none}
+body:has(#touch:not([hidden])) #dash{bottom:204px;width:200px;padding:8px 10px}body:has(#touch:not([hidden])) #gear{font-size:50px}body:has(#touch:not([hidden])) #kmh{font-size:36px}body:has(#touch:not([hidden])) :is(.pedals,#aero){display:none}body:has(#touch:not([hidden])) #map{width:96px;height:96px}
+@media(max-height:519px){body:has(#touch:not([hidden])) #dash{top:10px;bottom:auto;right:14px}body:has(#touch:not([hidden])) #map{display:none}body:has(#touch:not([hidden])) #left{left:10px;top:10px;width:176px}#mid{top:20%}#msg{font-size:23px}}
+@media(max-height:760px){.row{min-height:36px}.row button{height:36px}.panel{padding-top:12px}.panel h1{font-size:36px}#start{height:50px}#tower li{padding-block:3px}}
+@media(max-width:819px){.panel{width:auto;right:0;top:44%;padding:12px 16px}.panel::after{left:0;right:0;top:-12px;bottom:auto;width:auto;height:12px;background:repeating-linear-gradient(90deg,#d8202a 0 44px,#f2f0ea 44px 88px)}.panel h1{display:none}#who{right:12px;top:12px;padding:8px 12px}#who b{font-size:36px}#who strong{font-size:22px}#where,#full,#padline{display:none}
+#left{left:10px;top:64px;width:168px}#tower li{font-size:17px;grid-template-columns:20px 5px 38px 12px 1fr;gap:5px}#tower em{font-size:15px}#head{font-size:20px}#clock{font-size:21px}#map{right:10px;top:64px;width:96px;height:96px}#mid{top:24%;width:92vw}#msg{font-size:22px}#dash{right:10px;bottom:10px;width:210px}#tyres{left:10px;bottom:10px;width:150px;font-size:17px}#foot{bottom:190px;width:94vw}td{padding:4px 5px;font-size:15px}td:nth-child(4){display:none}}
+</style></head><body>
+<div id="frame">
+  <canvas id="stage" role="img" aria-label="The race, seen from your car"></canvas>
+  <div id="hud" hidden>
+    <div id="left" class="box"><div id="head"><span id="lap"></span><span id="pos"></span></div><div id="time"><span id="clock"></span><span id="delta"></span></div><ol id="tower"></ol></div>
+    <canvas id="map" width="150" height="150"></canvas>
+    <div id="mid"><div id="lights" hidden><i></i><i></i><i></i><i></i><i></i></div><br><div id="msg" role="status"></div></div>
+    <div id="tyres" class="box" hidden><div id="tyre"></div><span id="w0"></span><span id="w1"></span><span id="w2"></span><span id="w3"></span><div id="pitcall"></div></div>
+    <div id="foot"><div id="stuck"></div><br><div id="help"></div></div>
+    <div id="dash" class="box"><div id="revs"></div><div id="gear">N</div><div class="spd"><div id="kmh">0</div><small>km/h</small></div><div class="pedals"><div><i id="brk"></i></div><div><i id="thr"></i></div></div><div class="bar"><span id="ers"></span></div><div id="aero"></div></div>
+  </div>
+  <div id="touch" hidden>
+    <div id="steer"><i></i></div><button id="tgas">Gas</button><button id="tstop">Brake</button><button id="tboost">Boost</button>
+    <div id="minis"><button id="tpause">Pause</button><button id="tcam">View</button><button id="tpit">Pit</button><button id="treset">Reset</button></div>
+  </div>
+  <div id="menu" hidden>
+    <div class="panel"><h1>Pixel GP</h1><div id="rows"></div><p id="tip"></p><button id="start" type="button">Start</button><p id="padline"></p></div>
+    <div class="card" id="who"></div><button id="full" type="button">Full screen</button><div class="card" id="where"></div>
+  </div>
+  <div id="paused" class="over" hidden><div><h2>Paused</h2><p id="why"></p><button type="button" data-act="resume">Continue</button><button type="button" data-act="again">Start again</button><button type="button" data-act="garage">Back to the garage</button></div></div>
+  <div id="results" class="over" hidden><div><h2 id="rtitle"></h2><div class="scroll"><table><tbody id="rtable"></tbody></table></div><p id="rnote"></p><div class="two"><button type="button" data-act="again">Race again</button><button type="button" data-act="garage">Garage</button></div></div></div>
+  <div id="loading">Pixel GP</div>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="data/monza.js"></script><script src="data/spa.js"></script><script src="data/singapore.js"></script>
+<script src="track.js"></script><script src="vehicle.js"></script><script src="bot.js"></script><script src="rivals.js"></script><script src="teams.js"></script><script src="race.js"></script>
+<script src="input.js"></script><script src="look.js"></script><script src="car.js"></script><script src="scenery.js"></script><script src="effects.js"></script><script src="audio.js"></script><script src="game.js"></script>
+</body></html>

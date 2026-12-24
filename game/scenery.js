@@ -46,7 +46,7 @@ const Scenery = (() => {
       this.sky(); this.lights(renderer); this.drivingLine();
     }
     add(geo, mat, cull = true) { const m = new THREE.Mesh(geo, mat); m.frustumCulled = cull; m.matrixAutoUpdate = false; m.updateMatrix(); this.scene.add(m); this.junk.push(geo, mat); return m; }
-    dispose() { for (const o of this.junk) o.dispose && o.dispose(); this.env && this.env.dispose(); }
+    dispose() { for (const o of this.junk) { o.map && o.map.dispose(); o.dispose && o.dispose(); } this.scene.traverse(o => { o.geometry && o.geometry.dispose(); }); this.env && this.env.dispose(); }
 
     // One strip along the lap, cut into chunks so what is behind the camera is skipped.
     // cols(i) → list of [d, lift]; attrs(i, d, j) → array of 4+4 numbers for the shader.
@@ -103,7 +103,7 @@ const Scenery = (() => {
           road = mix(road, white, step(w - .32, ax) * step(ax, w - .14));
           float side = step(0., d), kind = mix(vB.y, vB.x, side), kerbOn = floor(vB.z + .001); kerbOn = d > 0. ? mod(kerbOn, 2.) : step(1.5, kerbOn);
           vec3 stripes = mix(${vec(M.kerb[0])}, ${vec(M.kerb[1])}, step(.5, fract(sLap / 2.4)));
-          stripes = mix(stripes, (${vec(M.kerb[0])} + ${vec(M.kerb[1])}) * .5, clamp(fwidth(sLap) * .9 + blur * .85, 0., 1.)) * (.92 + grain(g, .06) * .3);
+          stripes = mix(stripes, (${vec(M.kerb[0])} + ${vec(M.kerb[1])}) * .5, clamp(fwidth(sLap) * .9 + blur * .45, 0., 1.)) * (.92 + grain(g, .06) * .3);
           vec3 grass = mix(${vec(M.grass[0])}, ${vec(M.grass[1])}, step(.5, fract(sLap / 14.))); grass *= 1. + grain(g, .07) * .7 + grain(g + 3., .25) * .35;
           vec3 stones = ${vec(M.gravel)} * (1. + grain(g, .06) * .5 + grain(g + 5., .2) * .25) * (.92 + .16 * step(.5, fract((ax + soft(g * .4) * 1.5) / 1.6)));
           vec3 apron = ${vec(M.apron)} * (1. + grain(g, .05) * .25) * (.9 + .2 * soft(vec2(d * .4, sLap * .05)));
@@ -126,13 +126,15 @@ const Scenery = (() => {
       const T = this.track, G = T.ground, fx = clamp((x - G.x) / G.cell, 0, G.nx - 1.001), fz = clamp((z - G.z) / G.cell, 0, G.nz - 1.001), i = Math.floor(fx), k = Math.floor(fz), u = fx - i, v = fz - k, at = (a, b) => G.h[b * G.nx + a];
       const far = (at(i, k) * (1 - u) + at(i + 1, k) * u) * (1 - v) + (at(i, k + 1) * (1 - u) + at(i + 1, k + 1) * u) * v;
       const n = this.nearest(x, z);
-      return { y: n.y - .4 + (far - n.y + .4) * smooth((n.gap - 24) / 130), gap: n.gap };
+      // well below the road where the road covers it, just below at the barriers, natural further out
+      const near = n.y - .5 - 1.6 * smooth((3 - n.gap) / 9); return { y: near + (far - near) * smooth((n.gap - 24) / 130), gap: n.gap };
     }
     nearest(x, z) { // coarse search over every 12th metre is plenty for landscape
       const T = this.track; let b = 0, bd = 1e12;
       for (let i = 0; i < T.N; i += 12) { const a = T.X[i] - x, c = T.Z[i] - z, d = a * a + c * c; if (d < bd) { bd = d; b = i; } }
       const side = (x - T.X[b]) * Math.cos(T.H[b]) - (z - T.Z[b]) * Math.sin(T.H[b]);
-      return { i: b, y: T.Y[b], dist: Math.sqrt(bd), gap: Math.sqrt(bd) - (side > 0 ? T.WL[b] : T.WR[b]) };
+      const s = T.wrap(b * T.ds + (x - T.X[b]) * Math.sin(T.H[b]) + (z - T.Z[b]) * Math.cos(T.H[b]));
+      return { i: b, y: T.val(T.Y, s), dist: Math.sqrt(bd), gap: Math.sqrt(bd) - (side > 0 ? T.WL[b] : T.WR[b]) };
     }
     land() {
       const T = this.track, M = this.mood, G = T.ground, cell = 15, W = (G.nx - 1) * G.cell, D = (G.nz - 1) * G.cell, nx = Math.floor(W / cell), nz = Math.floor(D / cell), pos = [], idx = [];
@@ -182,7 +184,7 @@ const Scenery = (() => {
         const i = T.idx(s + 3), block = Math.floor(s / 54), side = block % 3 === 0 ? 1 : block % 3 === 1 ? -1 : 0; if (!side || Math.abs(T.K[i]) > 1 / 160 || this.crossed(i, side) || this.crossed(T.idx(s + 14), side)) continue;
         const W = side > 0 ? T.WL : T.WR; if (Math.abs(W[T.idx(s)] - W[T.idx(s + 5.6)]) > .8) continue;
         const a = T.at(s, side * (W[T.idx(s)] - .12)), b = T.at(s + 5.6, side * (W[T.idx(s + 5.6)] - .12)), k = n++ % names.length, base = pos.length / 3, v0 = 1 - (k + 1) / names.length, v1 = 1 - k / names.length, l = side > 0;
-        pos.push(a.x, a.y + .1, a.z, b.x, b.y + .1, b.z, b.x, b.y + 1.08, b.z, a.x, a.y + 1.08, a.z); uv.push(...(l ? [1, v0, 0, v0, 0, v1, 1, v1] : [0, v0, 1, v0, 1, v1, 0, v1])); idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        pos.push(a.x, a.y + .1, a.z, b.x, b.y + .1, b.z, b.x, b.y + 1.08, b.z, a.x, a.y + 1.08, a.z); uv.push(...(l ? [0, v0, 1, v0, 1, v1, 0, v1] : [1, v0, 0, v0, 0, v1, 1, v1])); idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
       }
       flush();
     }
@@ -221,9 +223,9 @@ const Scenery = (() => {
       const T = this.track, p = T.pit, M = this.mood, half = 4.6, pos = [], uv = [], idx = [], col = (i, d) => [p.X[i] + Math.cos(p.H[i]) * d, p.Z[i] - Math.sin(p.H[i]) * d];
       let w0 = 2.2;
       for (let i = 0, r = 0; i < p.n; i += 3, r++) {
-        const inLane = smooth(Math.min(i - 30, p.n - 30 - i) / 60), hw = 2.4 + (half - 2.4) * inLane;
-        for (const u of [1, -1]) { const [x, z] = col(i, u * hw); pos.push(x, p.Y[i] + .035, z); uv.push(u * hw, i); }
-        if (r) { const a = (r - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+        const inLane = smooth(Math.min(i - 30, p.n - 30 - i) / 60), far = 2.6 + (half + 1.6 - 2.6) * inLane, near = 2.6 + 3.4 * inLane;
+        for (const d of p.side > 0 ? [far, -near] : [near, -far]) { const [x, z] = col(i, d); pos.push(x, p.Y[i] + .04, z); uv.push(d, i); }
+        if (r) { const a = (r - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
       const boxes = p.box.map(b => b.toFixed(1)).join(','), m = new THREE.MeshStandardMaterial({ roughness: .8, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
@@ -232,28 +234,46 @@ const Scenery = (() => {
         s.fragmentShader = `varying vec2 vP;\n${NOISE}` + s.fragmentShader.replace('#include <map_fragment>', `
           float d = vP.x * ${(-p.side).toFixed(1)}, s = vP.y; vec3 c = ${vec(M.road)} * .86 * (1. + grain(vP, .05) * .3) * (.9 + .2 * soft(vP * vec2(.5, .06)));
           vec3 white = vec3(.8); float inside = step(${p.from}., s) * step(s, ${p.to}.);
-          c = mix(c, white, inside * (step(abs(s - ${p.from}.), .25) + step(abs(s - ${p.to}.), .25)));
+          c = mix(c, white, inside * step(abs(d - .1), .07) * step(.35, fract(s / 6.)));
+          c = mix(c, white, step(abs(s - ${p.from}.), .25) + step(abs(s - ${p.to}.), .25));
           float box[11] = float[11](${boxes}); for (int i = 0; i < 11; i++) { float e = abs(s - box[i]); if (d < -.6 && d > -4.4) { if (abs(e - 3.4) < .09) c = white; if (e < 3.4 && abs(d + .7) < .09) c = vec3(.85, .7, .1); if (e < 3. && d < -2.3 && d > -2.7 && e > 2.) c = white; } }
           diffuseColor.rgb = c;`).replace('#include <dithering_fragment>', 'gl_FragColor.a = 0.;');
       }; m.customProgramCacheKey = () => 'pit-' + T.id; const mesh = this.add(g, m, false); mesh.receiveShadow = true;
 
       // garages: one long building beside the boxes, on the far side of the lane
-      const far = p.side, i0 = Math.max(0, p.box[10] - 16), i1 = Math.min(p.n - 1, p.box[0] + 16), wall = plain(new THREE.MeshLambertMaterial({ color: M.night ? '#4a4d63' : '#c9ccce', side: THREE.DoubleSide }), 'garage');
-      const [gc, gg] = cv(11 * 64, 40);
-      TEAMS.forEach((t, k) => { gg.fillStyle = '#1b1d22'; gg.fillRect(k * 64, 0, 64, 40); gg.fillStyle = '#2c2f37'; gg.fillRect(k * 64 + 4, 13, 56, 27); gg.fillStyle = M.night ? '#e9ecff' : '#8b9098'; gg.fillRect(k * 64 + 6, 15, 52, 3); gg.fillStyle = t.swatch[0]; gg.fillRect(k * 64, 0, 64, 11); gg.fillStyle = ['#f2f3f6', '#f1f1f1', '#c9ccd0', '#b4bbc3', '#ff8000'].includes(t.swatch[0]) ? '#14161a' : '#ffffff'; gg.font = 'italic 900 10px "Barlow Condensed", Arial'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText(t.word, k * 64 + 32, 6, 60); });
-      const doors = plain(new (M.night ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ map: tex(gc, true), side: THREE.DoubleSide }), 'doors');
+      const far = p.side, i0 = Math.max(0, p.box[10] - 16), i1 = Math.min(p.n - 1, p.box[0] + 16), wall = plain(new THREE.MeshLambertMaterial({ color: M.night ? '#4a4d63' : '#c9ccce', emissive: M.night ? '#0c0d18' : '#3c3d3c', side: THREE.DoubleSide }), 'garage');
+      const [gc, gg] = cv(11 * 192, 96), night = M.night;
+      TEAMS.forEach((t, k) => {
+        const x = k * 192, light = ['#f2f3f6', '#f1f1f1', '#c9ccd0', '#b4bbc3', '#ff8000'].includes(t.swatch[0]), R = (c, a, b, w, h) => { gg.fillStyle = c; gg.fillRect(x + a, b, w, h); };
+        R(night ? '#2b2e3b' : '#8f9296', 0, 0, 192, 96); R('#24262d', 10, 28, 172, 68); R('#3a3d47', 14, 32, 164, 40); R('#30333c', 14, 72, 164, 24);
+        for (let i = 0; i < 4; i++) R(night ? '#f4f6ff' : '#dfe3e6', 24 + i * 38, 33, 26, 3); // strip lights
+        R(t.swatch[0], 14, 44, 164, 5); R('#17181c', 22, 54, 34, 30); R(t.swatch[1], 24, 56, 30, 5); R('#17181c', 132, 54, 38, 30); R('#8b9098', 136, 58, 30, 3); R('#8b9098', 136, 66, 30, 3); R('#8b9098', 136, 74, 30, 3); R('#4a4d57', 66, 66, 58, 18); R('#17181c', 70, 72, 14, 14); R('#17181c', 106, 72, 14, 14);
+        R(t.swatch[0], 0, 0, 192, 27); R(t.swatch[1], 0, 25, 192, 3); gg.fillStyle = light ? '#14161a' : '#ffffff'; gg.font = 'italic 900 24px "Barlow Condensed", Arial'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText(t.word, x + 96, 14, 176);
+      });
+      const doors = plain(new THREE.MeshBasicMaterial({ map: tex(gc, true), side: THREE.DoubleSide, color: night ? '#ffffff' : '#c9c9c6' }), 'doors');
       const band = (mat, a, b, y0, y1, d0, d1, uvs) => { const P = [], U = [], I = []; for (let i = a, r = 0; ; i = Math.min(b, i + 6), r++) { for (const [d, y, v] of [[d0, y0, 0], [d1, y1, 1]]) { const [x, z] = col(i, far * d); P.push(x, p.Y[i] + y, z); U.push(uvs ? uvs(i) : 0, v); } if (r) { const q = (r - 1) * 2; I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } if (i === b) break; } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(I); q.computeVertexNormals(); this.add(q, mat, false); };
       const face = half + 1.6;
       band(wall, i0, i1, 4.6, 9.2, face, face); band(wall, i0, i1, 9.2, 9.2, face, face + 14); band(wall, i0, i1, 9.2, -1, face + 14, face + 14);
       const [wc, wg] = cv(16, 8); wg.fillStyle = M.night ? '#ffe3a4' : '#5d7486'; wg.fillRect(0, 0, 16, 8); wg.fillStyle = M.night ? '#4a4d63' : '#c9ccce'; wg.fillRect(0, 0, 2, 8); const glass = plain(new (M.night ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ map: tex(wc, true, true), side: THREE.DoubleSide }), 'glass');
       band(glass, i0, i1, 5.6, 8.2, face - .05, face - .05, i => i / 4);
-      for (let k = 0; k < 11; k++) { const c = p.box[k], gap = (p.box[0] - p.box[10]) / 10 / 2; band(doors, Math.round(c - gap), Math.round(c + gap), 0, 4.6, face - .03, face - .03, i => { const u = (i - (c - gap)) / (2 * gap); return (k + (far < 0 ? u : 1 - u) * .999) / 11; }); }
+      for (let k = 0; k < 11; k++) { const c = p.box[k], gap = (p.box[0] - p.box[10]) / 10 / 2; band(doors, Math.round(c - gap), Math.round(c + gap), 0, 4.6, face - .03, face - .03, i => { const u = (i - (c - gap)) / (2 * gap); return (k + (far < 0 ? 1 - u : u) * .999) / 11; }); }
       for (const i of [i0, i1]) { const [ax, az] = col(i, far * face), [bx, bz] = col(i, far * (face + 14)), y = p.Y[i], q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([ax, y - 1, az, bx, y - 1, bz, bx, y + 9.2, bz, ax, y + 9.2, az], 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(8, 2)); q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(8), 2)); q.setIndex([0, 1, 2, 0, 2, 3]); q.computeVertexNormals(); this.add(q, wall); }
       for (let i = 0; i < p.n; i += 8) this.blocked.push([p.X[i], p.Z[i], 14]); for (let i = i0; i < i1; i += 8) { const [x, z] = col(i, far * 14); this.blocked.push([x, z, 14]); }
-      // the crew waiting at each box
-      const [cc, cg] = cv(11 * 16, 16); TEAMS.forEach((t, k) => { for (const [x, y] of [[2, 3], [7, 2], [12, 3]]) { cg.fillStyle = '#17181c'; cg.fillRect(k * 16 + x, y, 3, 3); cg.fillStyle = t.swatch[0]; cg.fillRect(k * 16 + x - 1, y + 3, 4, 5); cg.fillStyle = t.swatch[1]; cg.fillRect(k * 16 + x - 1, y + 5, 4, 1); cg.fillStyle = '#20222a'; cg.fillRect(k * 16 + x - 1, y + 8, 1, 5); cg.fillRect(k * 16 + x + 2, y + 8, 1, 5); } });
-      const crew = plain(new THREE.MeshBasicMaterial({ map: tex(cc), alphaTest: .5, side: THREE.DoubleSide, color: M.night ? '#cfd6ff' : '#ffffff' }), 'crew');
-      p.box.forEach((b, k) => { for (const off of [-3.8, 3.9]) { const pg = new THREE.PlaneGeometry(2.6, 2.6), u = pg.attributes.uv; for (let i = 0; i < 4; i++) u.setX(i, (u.getX(i) + k) / 11); const i = clamp(b + Math.round(off), 0, p.n - 1), [x, z] = col(i, far * 2.6); pg.rotateY(p.H[i] + Math.PI); pg.translate(x, p.Y[i] + 1.05, z); this.add(pg, crew); } });
+      // the crew: waiting by their garage, and four at the wheels when your car stops
+      const [cc, cg] = cv(11 * 64, 44);
+      TEAMS.forEach((t, k) => {
+        const x = k * 64, [c0, c1] = t.swatch, R = (c, a, b, w, h) => { cg.fillStyle = c; cg.fillRect(x + a, b, w, h); };
+        // standing: helmet, visor, suit with a stripe, arms, boots
+        R('#17181c', 12, 1, 9, 9); R(c1, 12, 1, 9, 2); R('#5f7890', 13, 4, 7, 3); R(c0, 9, 11, 15, 14); R(c1, 9, 16, 15, 2); R('#00000040', 20, 11, 4, 14); R(c0, 6, 12, 3, 11); R(c0, 24, 12, 3, 11); R('#17181c', 6, 23, 3, 3); R('#17181c', 24, 23, 3, 3); R('#22242b', 10, 25, 6, 15); R('#22242b', 17, 25, 6, 15); R('#0e0f12', 9, 40, 7, 3); R('#0e0f12', 17, 40, 7, 3);
+        // kneeling with a wheel gun
+        R('#17181c', 45, 15, 9, 9); R(c1, 45, 15, 9, 2); R('#5f7890', 46, 18, 7, 3); R(c0, 42, 25, 14, 11); R(c1, 42, 28, 14, 2); R('#00000040', 52, 25, 4, 11); R(c0, 38, 27, 5, 4); R('#c9ccd3', 34, 26, 5, 5); R('#17181c', 34, 29, 3, 6); R('#22242b', 41, 36, 17, 4); R('#22242b', 41, 36, 5, 7); R('#0e0f12', 55, 40, 7, 3);
+      });
+      const crew = plain(new THREE.MeshBasicMaterial({ map: tex(cc), alphaTest: .5, side: THREE.DoubleSide, color: night ? '#e2e6ff' : '#ffffff' }), 'crew');
+      const person = (k, kneel, i, d, turn = 0, flipX = false) => { const pg = new THREE.PlaneGeometry(1.32, 1.82), u = pg.attributes.uv, c = clamp(i, 0, p.n - 1), n = Math.floor(c), [x, z] = col(n, far * d); for (let q = 0; q < 4; q++) u.setX(q, ((flipX ? 1 - u.getX(q) : u.getX(q)) * .98 + .01 + k * 2 + (kneel ? 1 : 0)) / 22); pg.rotateY(p.H[n] + Math.PI + turn); pg.translate(x, p.Y[n] + .95, z); return pg; };
+      p.box.forEach((b, k) => [[-3.4, 5.35], [-1.9, 5.7], [2.2, 5.5], [3.9, 5.3]].forEach(([o, d], j) => this.add(person(k, false, b + o, d, (j - 1.5) * .35), crew)));
+      this.work = k => { // the four at the wheels, only while the car is standing
+        if (k === this.working) return; this.working = k; for (const m of this.gang || []) { this.scene.remove(m); m.geometry.dispose(); } this.gang = k === null ? [] : [[1.75, .95], [1.75, 4.05], [-1.7, .95], [-1.7, 4.05]].map(([o, d]) => { const m = new THREE.Mesh(person(k, true, p.box[k] + o, d, 0, (d > 2) === (far > 0)), crew); this.scene.add(m); return m; });
+      }; this.working = null;
     }
 
     stands() {

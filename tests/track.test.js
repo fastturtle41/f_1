@@ -30,7 +30,7 @@ test('pit lane leaves and rejoins the road, on the correct side, without kinks',
     for (const [i, s] of [[0, p.in], [n - 1, p.out]]) { const q = t.project(p.X[i], p.Z[i]); assert.ok(Math.abs(q.d) < t.val(t.W, s) && Math.sign(q.d) === p.side, `${t.id} end ${i} d=${q.d}`); }
     for (let i = 1; i < n; i++) assert.ok(Math.abs(Track.wrapPi(p.H[i] - p.H[i - 1])) < .12, `${t.id} kink at ${i}`);
     const mid = t.project(p.X[p.box[5]], p.Z[p.box[5]]); assert.ok(Math.abs(mid.d) > 15, `${t.id} boxes too close: ${mid.d}`);
-    assert.equal(p.box.length, 11); for (let i = 1; i < 11; i++) assert.ok(p.box[i - 1] - p.box[i] >= 11, `${t.id} boxes overlap ${p.box}`);
+    assert.ok(p.box[10] > p.from && p.box[0] < p.to, `${t.id} boxes outside the speed limit`); assert.equal(p.box.length, 11); for (let i = 1; i < 11; i++) assert.ok(p.box[i - 1] - p.box[i] >= 11, `${t.id} boxes overlap ${p.box}`);
   }
 });
 test('straights are found', () => { assert.ok(T.monza.wings.length >= 3); assert.ok(T.spa.wings.length >= 2); assert.ok(T.singapore.wings.length >= 2); });

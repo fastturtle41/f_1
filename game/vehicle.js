@@ -224,14 +224,15 @@ const Vehicle = (() => {
         this.impulse(px, py, nx, nz, .12, .30);
       }
     }
-    /** Bounce at body point (px, py) against a surface with world normal (nx, nz) pointing at the car. Returns the hit in m/s. */
-    impulse(px, py, nx, nz, bounce, friction, other = 0) {
+    /** Bounce at body point (px, py) against a surface with world normal (nx, nz) pointing at the car. Returns the hit in m/s.
+     *  share: part of the hit this car takes (1 = a wall, .5 = another car). twist: how much of it turns the car. */
+    impulse(px, py, nx, nz, bounce, friction, other = 0, share = 1, twist = 1) {
       const S = SPEC, m = this.mass, ch = Math.cos(this.h), sh = Math.sin(this.h);
       const bx = nx * sh + nz * ch, by = nx * ch - nz * sh; // normal in body axes
       const ux = this.vx - this.r * py, uy = this.vy + this.r * px, vn = ux * bx + uy * by - other;
       if (vn >= 0) return 0;
-      const arm = px * by - py * bx, j = -(1 + bounce) * vn / (1 / m + arm * arm / S.inertia);
-      const tx = -by, ty = bx, vt = ux * tx + uy * ty, armT = px * ty - py * tx, jt = clamp(-vt / (1 / m + armT * armT / S.inertia), -friction * j, friction * j);
+      const arm = (px * by - py * bx) * twist, j = -(1 + bounce) * vn * share / (1 / m + arm * arm / S.inertia);
+      const tx = -by, ty = bx, vt = ux * tx + uy * ty, armT = (px * ty - py * tx) * twist, jt = clamp(-vt / (1 / m + armT * armT / S.inertia), -friction * j, friction * j);
       this.vx += (j * bx + jt * tx) / m; this.vy += (j * by + jt * ty) / m; this.r += (arm * j + armT * jt) / S.inertia;
       this.hit = Math.max(this.hit, -vn);
       return -vn;

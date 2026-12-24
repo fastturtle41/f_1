@@ -35,39 +35,44 @@ const Rivals = (() => {
       const off = Math.abs(this.d - line); let limit = cruise * (1 - .011 * Math.min(off, 5));
 
       // --- traffic ---
-      const horizon = clamp(this.v * 1.1, 14, 80); let block = null, left = false, right = false, tow = 0;
+      // near: { gap: metres between centres (+ = ahead of me), d, v, dv: sideways speed, brake, me: the player }
+      const soon = P.at(T.idx(this.s + this.v * 1.1 + 6), at), cornerSoon = soon < this.v * .88 || Math.abs(T.LK[i]) > 1 / 260;
+      let block = null, left = false, right = false, tow = 0, lo = -W + 1.0, hi = W - 1.0;
       for (const o of near) {
-        const lat = o.d - this.d;
-        if (Math.abs(o.gap) < CAR.L + .8) { if (lat > 0 && lat < 3.4) left = true; if (lat <= 0 && lat > -3.4) right = true; }
-        if (o.gap > 0 && o.gap < horizon + Math.max(0, this.v - o.v) * 2.6 && Math.abs(lat) < 2.25 && (!block || o.gap < block.gap)) block = o;
+        const lat = o.d - this.d, need = o.me ? 2.75 : 2.35;
         if (o.gap > 5 && o.gap < 40 && Math.abs(lat) < 1.8) tow = Math.max(tow, 1 - o.gap / 40);
+        if (Math.abs(o.gap) < CAR.L + 1.2 && Math.abs(lat) < 4.2 && (Math.abs(lat) > 1.2 || Math.abs(o.gap) < 4)) {
+          // side by side: leave a car's width, and if there is no room, whoever is behind gives way
+          const s = lat > 0 || (lat === 0 && this.d < 0) ? 1 : -1; if (s > 0) { left = true; hi = Math.min(hi, o.d - need); } else { right = true; lo = Math.max(lo, o.d + need); }
+          const squeezed = s > 0 ? hi < -W + 1.0 : lo > W - 1.0, closing = (o.dv || 0) * -s > .5 && Math.abs(lat) < need + .7;
+          if (o.gap > -1.5 && (squeezed || closing || cornerSoon && o.gap > 1.2) && Math.abs(lat) < 3.4) limit = Math.min(limit, o.v - (o.me ? 3.5 : 2));
+          else if (o.me && closing && o.gap > -3.6) limit = Math.min(limit, o.v - 1.5);
+        } else if (o.gap > 0 && Math.abs(lat) < (o.me ? 2.5 : 2.25) && o.gap < 14 + this.v * 1.1 + Math.max(0, this.v - o.v) * 2.4 && (!block || o.gap < block.gap)) block = o;
       }
       this.hold = Math.max(0, this.hold - dt);
       if (block) {
-        const room = block.gap - CAR.L - .5, closing = this.v - block.v;
-        // is it worth going round? choose the side with more road, away from anyone alongside
-        const wantPass = cruise > block.v + .4 || closing > 1.5 || block.v < 12;
-        if (this.hold === 0 && wantPass && room < 14 + closing * 1.4) {
-          const l = W - 1.05 - (block.d + 2.35), r = (block.d - 2.35) + W - 1.05, next = T.val(T.LINE, this.s + clamp(this.v * 1.5, 20, 110));
-          const sl = left ? -9 : l + (next > block.d ? 1.2 : 0), sr = right ? -9 : r + (next < block.d ? 1.2 : 0);
-          if (Math.max(sl, sr) > .2) { this.side = sl >= sr ? 1 : -1; this.target = block.d + this.side * 2.5; this.hold = 1.6 + this.rnd() * 1.4; }
+        const o = block, room = o.gap - CAR.L - (o.me ? 1.5 : .8), closing = this.v - o.v, slowCar = o.v < 14 && cruise > o.v + 6;
+        // go round only when quicker, with road to spare, and not when the corner has already begun
+        if (this.hold === 0 && (cruise > o.v + .5 || closing > 1.5) && room < 15 + closing * 1.6 && (!cornerSoon || slowCar)) {
+          const gapNeed = o.me ? 2.8 : 2.4, l = W - 1.05 - (o.d + gapNeed), r = (o.d - gapNeed) + W - 1.05, next = T.val(T.LINE, this.s + clamp(this.v * 1.8, 25, 140)), sl = left ? -9 : l + (next > o.d ? 1.2 : 0), sr = right ? -9 : r + (next < o.d ? 1.2 : 0);
+          if (Math.max(l * (left ? 0 : 1), r * (right ? 0 : 1)) > .1 && Math.max(sl, sr) > .2) { this.side = sl >= sr ? 1 : -1; this.target = o.d + this.side * (gapNeed + .1); this.hold = 1.5 + this.rnd() * 1.2; }
         }
-        // never drive into the car in front
-        if (Math.abs(block.d - this.d) < 2.1) limit = Math.min(limit, room > 0 ? block.v + room * 1.1 : block.v - 1.5);
+        // never drive into the car in front: keep a gap that also covers it braking hard
+        const cover = o.brake ? .10 * this.v : 0, k = room - cover; limit = Math.min(limit, k > 0 ? o.v + k * .85 : o.v - Math.min(6, 1.2 - k * 1.2));
       }
+      if (this.hold > 0 && this.target !== undefined && cornerSoon && !left && !right && block && block.gap > CAR.L + 1) { this.hold = 0; } // too late for this one, fall in line
       let want = this.hold > 0 && this.target !== undefined ? this.target : line;
       if (this.hold === 0) this.target = undefined;
-      for (const o of near) if (Math.abs(o.gap) < CAR.L + 1.6) { const lat = o.d - want, need = 2.3; if (Math.abs(o.d - this.d) < 3.6 && Math.abs(lat) < need) want = o.d - Math.sign(o.d - this.d || 1) * need; }
-      want = clamp(want, -W + 1.0, W - 1.0);
+      want = lo > hi ? (lo + hi) / 2 : clamp(want, lo, hi); want = clamp(want, -W + 1.0, W - 1.0);
 
       // --- sideways: a damped spring, never quicker than a real car could ---
-      const reach = clamp(this.v * .075, this.target !== undefined ? 1.1 : .25, 4.2), wantDv = clamp((want - this.d) * 1.5, -reach, reach), lineDv = (T.val(T.LINE, this.s + this.v * .1 + .5) - T.val(T.LINE, this.s)) / .1 * (this.v > 1 ? 1 : 0) * (this.target === undefined && off < .8 ? 1 : 0);
+      const reach = clamp(this.v * .075, this.target !== undefined ? 1.1 : .25, 4.2), wantDv = clamp((want - this.d) * 1.5, -reach, reach), lineDv = (T.val(T.LINE, this.s + this.v * .1 + .5) - T.val(T.LINE, this.s)) / .1 * (this.v > 1 ? 1 : 0) * (this.target === undefined && off < .8 && want === line ? 1 : 0);
       this.knock *= Math.exp(-dt * 3); this.dv += clamp((lineDv || wantDv) + (lineDv ? (line - this.d) * 2 : 0) - this.dv, -14 * dt, 14 * dt); this.d += (this.dv + this.knock) * dt; this.d = clamp(this.d, -T.WR[i] + 1.1, T.WL[i] - 1.1);
 
       // --- speed ---
       const open = T.inWingZone(this.s) && this.v > 45; this.wing += clamp((open ? 1 : 0) - this.wing, -dt * 5, dt * 4);
       let a = Math.min(P.force(Math.max(this.v, 8)), (G + this.v * this.v * P.down) * .98 * at * .92) - (P.drag + (P.dragX - P.drag) * this.wing) * this.v * this.v * (1 - .28 * tow) - G * T.SLOPE[i];
-      if (this.v > limit) a = -Math.min(5.2 * G, (this.v - limit) / dt * .5 + 1);
+      if (this.v > limit) a = -Math.min((2.6 + this.v * .042) * G, (this.v - limit) / dt * .5 + 1);
       else if (this.v + a * dt > limit) a = (limit - this.v) / dt;
       this.brake = a < -6 ? clamp(-a / 40, .15, 1) : 0; this.v = Math.max(0, this.v + a * dt); this.accel = a;
       const ds = this.v * dt / Math.max(.3, 1 - T.K[i] * this.d); // the inside of a bend is shorter

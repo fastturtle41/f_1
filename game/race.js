@@ -70,11 +70,12 @@ const Session = (() => {
 
     moveRivals(dt, running) {
       const T = this.track, list = this.cars, me = this.me, car = this.player, lane = this.autopilot === 'pit';
+      this.meDv = ((this.meDv || 0) * 4 + (car.d - (this.meD ?? car.d)) / dt) / 5; this.meD = car.d; // how fast the player is moving sideways
       // one ring of cars, by position on the lap
-      const ring = list.map(e => ({ e, s: e.isPlayer ? car.s : e.car.s, d: e.isPlayer ? car.d : e.car.d, v: e.isPlayer ? Math.max(0, car.vx) : e.car.v, out: e.isPlayer ? lane : !!e.lane })).filter(q => !q.out).sort((a, b) => a.s - b.s), n = ring.length;
+      const ring = list.map(e => ({ e, s: e.isPlayer ? car.s : e.car.s, d: e.isPlayer ? car.d : e.car.d, v: e.isPlayer ? Math.max(0, car.vx) : e.car.v, dv: e.isPlayer ? this.meDv || 0 : e.car.dv, brake: e.isPlayer ? car.fax < -12 : e.car.brake > .3, out: e.isPlayer ? lane : !!e.lane })).filter(q => !q.out).sort((a, b) => a.s - b.s), n = ring.length;
       ring.forEach((q, k) => {
         if (q.e.isPlayer) return; const near = [];
-        for (const dir of [1, -1]) for (let j = 1; j <= (dir > 0 ? 7 : 4) && j < n; j++) { const o = ring[(k + dir * j + n * 8) % n], gap = T.delta(q.s, o.s); if (Math.sign(gap || dir) !== dir && Math.abs(gap) > 1 || Math.abs(gap) > 230) break; near.push({ gap, d: o.d, v: o.v }); }
+        for (const dir of [1, -1]) for (let j = 1; j <= (dir > 0 ? 7 : 4) && j < n; j++) { const o = ring[(k + dir * j + n * 8) % n], gap = T.delta(q.s, o.s); if (Math.sign(gap || dir) !== dir && Math.abs(gap) > 1 || Math.abs(gap) > 230) break; near.push({ gap, d: o.d, v: o.v, dv: o.dv, brake: o.brake, me: o.e.isPlayer }); }
         const r = q.e.car, go = running && this.raceTime > r.react, before = r.s;
         const ds = r.step(dt, near, go); q.e.dist += T.delta(before, r.s);
         r.wear = Math.min(1, r.wear + ds / 1000 * .75 / this.life * VehicleRef.TYRES[r.tyre].wear / 1.75 * (this.needsStop ? 1 : 1)); q.e.wear = r.wear;
@@ -102,7 +103,7 @@ const Session = (() => {
         if (!hit) continue;
         const { nx, nz, a } = hit, h = this.track.heading(r.s); car.x += nx * deep * .55; car.z += nz * deep * .55;
         const along = -(nx * Math.sin(h) + nz * Math.cos(h)), across = -(nx * Math.cos(h) - nz * Math.sin(h)); r.d += across * deep * .45; r.s = this.track.wrap(r.s + along * deep * .45);
-        const other = (r.v * Math.sin(h)) * nx + (r.v * Math.cos(h)) * nz, bump = car.impulse(a, 0, nx, nz, .1, .12, other);
+        const other = (r.v * Math.sin(h)) * nx + (r.v * Math.cos(h)) * nz, bump = car.impulse(a, 0, nx, nz, .1, .12, other, .5, .35);
         if (bump > .05) { r.shove(across * bump * .5, along * bump * .55); if (bump > 1.2) this.say('contact', { force: bump }); }
       }
     }
@@ -168,7 +169,7 @@ const Session = (() => {
       if (q.blend < 1) { const b = q.blend * q.blend * (3 - 2 * q.blend); q.x0 += Math.sin(q.h0) * q.v * dt; q.z0 += Math.cos(q.h0) * q.v * dt; x = q.x0 + (x - q.x0) * b; z = q.z0 + (z - q.z0) * b; }
       const from = e.isPlayer ? e.lastS : c.s; e.dist += T.delta(from, s);
       c.x = x; c.z = z; c.h = h; c.y = mix(p.Y); c.s = s; c.d = p.side * 15; q.y = c.y;
-      if (e.isPlayer) { e.lastS = s; c.vx = q.v; c.vy = 0; c.r = 0; c.w.fill(q.v / VehicleRef.SPEC.R); c.delta = 0; c.wing = 0; c.fax = c.fay = 0; c.pitch = c.roll = 0; c.rpm = 4500 + q.v * 160; c.gear = q.v > 12 ? 2 : 1; c.rumble = c.scrub = c.lock = c.spinUp = 0; c.ground.fill(3); }
+      if (e.isPlayer) { e.lastS = s; c.vx = q.v; c.vy = 0; c.r = 0; c.w.fill(q.v / VehicleRef.SPEC.R); c.delta = 0; c.wing = 0; c.fax = c.fay = 0; c.pitch = c.roll = 0; c.rpm = 4500 + q.v * 160; c.gear = q.v > 12 ? 2 : 1; c.rumble = c.scrub = c.lock = c.spinUp = 0; c.ground.fill(3); c.canWing = c.boosting = false; }
       else { c.v = q.v; c.yaw = 0; c.dv = 0; c.brake = q.stage === 'in' ? .5 : 0; c.steer = 0; }
       if (q.i >= p.n - 2) {
         e.lane = null; const r = T.project(c.x, c.z, c.s); c.s = r.s; c.d = r.d;

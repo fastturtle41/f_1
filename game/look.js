@@ -10,7 +10,7 @@ const Look = (() => {
     pick: { lines: 270, ss: 3, tones: 24, chroma: 30, dither: .30, outline: .55, glint: .16 },
     real: { lines: 1080, ss: 2, tones: 0, chroma: 0, dither: 0, outline: 0, glint: 0 },
   };
-  let renderer, rt, quad, cam, post;
+  let renderer, rt, quad, cam, post, seen;
 
   function init() {
     renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
@@ -84,7 +84,7 @@ const Look = (() => {
     const size = renderer.getSize(new THREE.Vector2());
     if (size.x !== w || size.y !== h) renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
+    renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera); seen = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     u.tCol.value = rt.texture; u.tDep.value = rt.depthTexture; u.uSize.value.set(w, h); u.uSS.value = ss; u.uNear.value = camera.near; u.uFar.value = camera.far;
     u.uTones.value = s.tones; u.uChroma.value = s.chroma; u.uDither.value = s.dither; u.uLine.value = s.outline; u.uGlint.value = s.glint;
     u.uExp.value = mood.exposure; u.uShade.value.set(mood.shade); u.uLight.value.set(mood.light);
@@ -92,5 +92,5 @@ const Look = (() => {
     if (target.width !== w || target.height !== h) { target.width = w; target.height = h; }
     target.getContext('2d').drawImage(renderer.domElement, 0, 0);
   }
-  return { STYLES, init, draw };
+  return { STYLES, init, draw, info: () => ({ ...seen, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures }) };
 })();
