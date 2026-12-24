@@ -12,7 +12,7 @@ const Bot = (() => {
       const under = kap * v * v / (VehicleRef.TYRES[c.tyre].mu * (9.81 + down)) * .035;
       const flow = Math.atan2(c.vy, Math.max(c.vx, 3));
       this.steer = clamp((Math.atan(kap * L) + under + flow * .6 - (c.r - kap * v) * .05) / range, -1, 1);
-      const now = this.v[t.idx(c.s + v * .03)], soon = this.v[t.idx(c.s + v * .10 + 1)], target = Math.min(now, soon), e = target - v;
+      const fit = Math.sqrt(Math.min(1, Math.min(c.health(0), c.health(1), c.health(2), c.health(3)) / .98)), now = this.v[t.idx(c.s + v * .03)], soon = this.v[t.idx(c.s + v * .10 + 1)], target = Math.min(now, soon) * fit, e = target - v;
       return { steer: this.steer, throttle: e > 0 ? clamp(.25 + e * .7, 0, 1) : 0, brake: e < -.35 ? clamp(-e * .42, 0, 1) : 0 };
     }
   }

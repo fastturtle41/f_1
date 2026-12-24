@@ -13,7 +13,7 @@ const Track = (() => {
     spa: {
       name: 'Spa', full: 'Circuit de Spa-Francorchamps', turns: 19, spawn: [6775, 42], aero: { cl: 4.7, cd: 1.12, clX: 2.9, cdX: .72 },
       corners: [['La Source', 260], ['Eau Rouge', 940], ['Raidillon', 1080], ['Les Combes', 2325], ['Malmedy', 2516], ['Bruxelles', 2936], ['Pouhon', 3800], ['Fagnes', 4450], ['Stavelot', 4816], ['Paul Frère', 5044], ['Blanchimont', 5900], ['Bus Stop', 6638]],
-      pit: { side: -1, in: 6470, limitIn: 6560, limitOut: 130, out: 470, off: 20, mergeA: 6745, mergeB: 100 },
+      pit: { side: -1, in: 6470, limitIn: 6500, limitOut: 300, out: 470, off: 20, mergeA: 6745, mergeB: 100 },
     },
     singapore: {
       name: 'Singapore', full: 'Marina Bay Street Circuit', turns: 19, spawn: [4735, 46], aero: { cl: 5.4, cd: 1.36, clX: 3.5, cdX: .92 },

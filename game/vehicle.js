@@ -30,9 +30,9 @@ const Vehicle = (() => {
   const curve = r => Math.sin(1.4 * Math.atan(2.08 * r));
 
   const ASSISTS = {
-    easy: { tc: 1, abs: 1, stability: 1, slipLimit: 1.0, gears: 'auto', wings: 'auto', brakeHelp: 1 },
-    normal: { tc: .8, abs: 1, stability: .35, slipLimit: 1.12, gears: 'auto', wings: 'auto', brakeHelp: 0 },
-    pro: { tc: 0, abs: 0, stability: 0, slipLimit: 1.7, gears: 'manual', wings: 'manual', brakeHelp: 0 },
+    easy: { tc: 1, abs: 1, stability: 1, slipLimit: .92, catch: 1.8, gears: 'auto', wings: 'auto', brakeHelp: 1 },
+    normal: { tc: .8, abs: 1, stability: .5, slipLimit: 1.0, catch: 1.1, gears: 'auto', wings: 'auto', brakeHelp: 0 },
+    pro: { tc: 0, abs: 0, stability: 0, slipLimit: 1.7, catch: 0, gears: 'manual', wings: 'manual', brakeHelp: 0 },
   };
 
   class Vehicle {
@@ -103,8 +103,10 @@ const Vehicle = (() => {
       const range = Math.min(S.lock, L * ayMax / sp2 + S.alphaF * 1.1);
       let want = clamp(c.steer, -1, 1) * range;
       if (vx > 5) {
-        const flow = Math.atan2(vy + S.a * r, vx), lim = S.alphaF * A.slipLimit, held = clamp(want, flow - lim, flow + lim);
-        want = held;
+        const flow = Math.atan2(vy + S.a * r, vx), lim = S.alphaF * A.slipLimit;
+        // when the rear lets go, good hands stop asking the front for more turn and start to steer into the slide
+        const back = (vy - S.b * r) / vx / S.alphaR, slide = A.catch * Math.max(0, Math.abs(back) - 1), ease = clamp(1 - slide, -1, 1);
+        want = clamp(want, flow - (back > 0 ? lim * ease : lim), flow + (back < 0 ? lim * ease : lim));
       }
       want = clamp(want, -S.lock, S.lock);
       this.delta += clamp(want - this.delta, -dt * 3.2, dt * 3.2);
