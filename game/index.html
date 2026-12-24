@@ -28,7 +28,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .card{position:absolute;background:#17181c;color:#fff;padding:10px 16px}
 #who{right:22px;top:20px;display:flex;gap:14px;align-items:center}#who b{font:italic 900 52px/1 "Barlow Condensed",sans-serif}#who strong,#where strong{display:block;font:400 28px/1.05 "Jersey 15",Barlow,sans-serif}#who span,#where span{color:#c9ccd3;font-size:16px}
 #where{right:22px;bottom:20px;text-align:right}
-#full{position:absolute;right:22px;top:112px;pointer-events:auto;background:#17181c;color:#fff;padding:8px 14px;min-height:40px;font-size:15px}
+#tools{position:absolute;right:22px;top:112px;display:flex;gap:8px;pointer-events:auto;--claude-background:#17181c;--claude-color:#fff;--claude-radius:0;--claude-height:40px}#full{background:#17181c;color:#fff;padding:8px 14px;min-height:40px;font-size:15px}
 /* on track */
 #hud{position:absolute;inset:0;pointer-events:none;color:#fff;font:400 22px/1 "Jersey 15",Barlow,sans-serif}
 .box{background:#17181ce0}
@@ -43,7 +43,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #mid{position:absolute;left:50%;top:13%;transform:translateX(-50%);text-align:center;width:min(640px,56vw)}
 #msg{display:inline-block;background:#17181ce0;font-size:30px;line-height:1.1}#msg:not(:empty){padding:9px 16px 11px}
 #lights{display:inline-flex;gap:10px;background:#17181c;padding:12px 14px;margin-bottom:12px}#lights i{width:40px;height:40px;background:#33191c}#lights i.on{background:#ff2a22;box-shadow:0 0 22px #ff2a22}
-#foot{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);text-align:center;font:600 17px/1.4 Barlow,sans-serif;width:min(760px,50vw)}#foot div:not(:empty){display:inline-block;background:#17181ce0;padding:6px 14px;margin-top:6px}#stuck{color:#f7d120}
+#foot{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);text-align:center;font:600 17px/1.4 Barlow,sans-serif;width:min(760px,calc(100vw - 590px))}#foot div:not(:empty){display:inline-block;background:#17181ce0;padding:6px 14px;margin-top:6px}#stuck{color:#f7d120}
 #dash{position:absolute;right:18px;bottom:18px;padding:11px 14px;width:264px;display:grid;grid-template-columns:auto 1fr auto;gap:7px 14px;align-items:end}
 #revs{grid-column:1/-1;display:grid;grid-template-columns:repeat(12,1fr);gap:3px}#revs i{height:11px;background:#3b3d45}#revs i.on{background:#35c65a}#revs i.on:nth-child(n+5){background:#e2323c}#revs i.on:nth-child(n+9){background:#4a7dff}#revs.flash i{background:#9fc0ff!important}
 #gear{font-size:76px;line-height:.78;min-width:38px}.spd{text-align:right}#kmh{font-size:52px;line-height:.85;font-variant-numeric:tabular-nums}.spd small{font-size:18px;color:#c9ccd3}
@@ -62,10 +62,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #steer{left:14px;bottom:14px;width:min(220px,calc(100vw - 244px));height:104px;display:grid;place-items:center}#steer i{width:66px;height:66px;background:#f2f0ea}
 #tgas,#tstop{bottom:14px;width:92px;height:120px}#tgas{right:14px;background:#1f7a3ac0}#tstop{right:116px;background:#a3202ac0}#tboost{right:14px;bottom:144px;width:92px;height:50px}#touch #minis{top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;background:none;border:0}#minis button{height:44px;padding:0 12px;font-size:19px;background:#17181cb0;border:2px solid #ffffff55}
 body[data-state=drive]:has(#touch:not([hidden])) :is(#foot,#tyres){display:none}
-body:has(#touch:not([hidden])) #dash{bottom:204px;width:200px;padding:8px 10px}body:has(#touch:not([hidden])) #gear{font-size:50px}body:has(#touch:not([hidden])) #kmh{font-size:36px}body:has(#touch:not([hidden])) :is(.pedals,#aero){display:none}body:has(#touch:not([hidden])) #map{width:96px;height:96px}
-@media(max-height:519px){body:has(#touch:not([hidden])) #dash{top:10px;bottom:auto;right:14px}body:has(#touch:not([hidden])) #map{display:none}body:has(#touch:not([hidden])) #left{left:10px;top:10px;width:176px}#mid{top:20%}#msg{font-size:23px}}
+body:has(#touch:not([hidden])) #dash{right:auto;left:14px;bottom:130px;width:min(200px,calc(100vw - 244px));padding:8px 10px}body:has(#touch:not([hidden])) #gear{font-size:50px}body:has(#touch:not([hidden])) #kmh{font-size:36px}body:has(#touch:not([hidden])) :is(.pedals,#aero){display:none}body:has(#touch:not([hidden])) #map{width:96px;height:96px}
+@media(max-height:519px){body:has(#touch:not([hidden])) #dash{top:10px;bottom:auto;left:auto;right:14px;width:200px}body:has(#touch:not([hidden])) #map{display:none}body:has(#touch:not([hidden])) #left{left:10px;top:10px;width:176px}#mid{top:20%}#msg{font-size:23px}}
 @media(max-height:760px){.row{min-height:36px}.row button{height:36px}.panel{padding-top:12px}.panel h1{font-size:36px}#start{height:50px}#tower li{padding-block:3px}}
-@media(max-width:819px){.panel{width:auto;right:0;top:44%;padding:12px 16px}.panel::after{left:0;right:0;top:-12px;bottom:auto;width:auto;height:12px;background:repeating-linear-gradient(90deg,#d8202a 0 44px,#f2f0ea 44px 88px)}.panel h1{display:none}#who{right:12px;top:12px;padding:8px 12px}#who b{font-size:36px}#who strong{font-size:22px}#where,#full,#padline{display:none}
+@media(max-width:819px){.panel{width:auto;right:0;top:44%;padding:12px 16px}.panel::after{left:0;right:0;top:-12px;bottom:auto;width:auto;height:12px;background:repeating-linear-gradient(90deg,#d8202a 0 44px,#f2f0ea 44px 88px)}.panel h1{display:none}#who{right:12px;top:12px;padding:8px 12px}#who b{font-size:36px}#who strong{font-size:22px}#where,#tools,#padline{display:none}
 #left{left:10px;top:64px;width:168px}#tower li{font-size:17px;grid-template-columns:20px 5px 38px 12px 1fr;gap:5px}#tower em{font-size:15px}#head{font-size:20px}#clock{font-size:21px}#map{right:10px;top:64px;width:96px;height:96px}#mid{top:24%;width:92vw}#msg{font-size:22px}#dash{right:10px;bottom:10px;width:210px}#tyres{left:10px;bottom:10px;width:150px;font-size:17px}#foot{bottom:190px;width:94vw}td{padding:4px 5px;font-size:15px}td:nth-child(4){display:none}}
 </style></head><body>
 <div id="frame">
@@ -84,7 +84,7 @@ body:has(#touch:not([hidden])) #dash{bottom:204px;width:200px;padding:8px 10px}b
   </div>
   <div id="menu" hidden>
     <div class="panel"><h1>Pixel GP</h1><div id="rows"></div><p id="tip"></p><button id="start" type="button">Start</button><p id="padline"></p></div>
-    <div class="card" id="who"></div><button id="full" type="button">Full screen</button><div class="card" id="where"></div>
+    <div class="card" id="who"></div><div id="tools"><button id="full" type="button">Full screen</button><claude-share></claude-share></div><div class="card" id="where"></div>
   </div>
   <div id="paused" class="over" hidden><div><h2>Paused</h2><p id="why"></p><button type="button" data-act="resume">Continue</button><button type="button" data-act="again">Start again</button><button type="button" data-act="garage">Back to the garage</button></div></div>
   <div id="results" class="over" hidden><div><h2 id="rtitle"></h2><div class="scroll"><table><tbody id="rtable"></tbody></table></div><p id="rnote"></p><div class="two"><button type="button" data-act="again">Race again</button><button type="button" data-act="garage">Garage</button></div></div></div>

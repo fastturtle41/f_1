@@ -151,7 +151,7 @@ const Vehicle = (() => {
       let Fx = 0, Fy = 0, Mz = 0, rough = 0, lockMax = 0, spinMax = 0, regen = 0, scrub = 0;
       for (let i = 0; i < 4; i++) {
         const [px, py] = pos[i], isF = i < 2, dw = this.d + py * cosR + px * sinR, sw = s + px * cosR - py * sinR;
-        const g = this.ground[i] = T.surface(sw, dw), [grip, roll, bump] = GROUND[g];
+        const g = this.ground[i] = T.surface(sw, dw), [grip, drag0, bump] = GROUND[g], roll = g < 2 ? drag0 * clamp(.22 + speed / 20, 0, 1) : drag0; // soft ground drags hard at speed, but lets a slow car crawl out
         const wx0 = vx - r * py, wy0 = vy + r * px;
         const wx = isF ? wx0 * cd + wy0 * sd : wx0, wy = isF ? -wx0 * sd + wy0 * cd : wy0;
         const n = N[i], load = n * (bump ? 1 - Math.min(.35, bump * .22) * Math.abs(Math.sin(this.time * 97 + i * 1.7 + s * 2.6)) : 1);

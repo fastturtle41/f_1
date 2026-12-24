@@ -5,6 +5,8 @@
   const fmt = t => { if (t === null || t === undefined || !isFinite(t)) return '–:––.–––'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, '0')}`; };
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('pixelgp.' + k)); return v ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('pixelgp.' + k, JSON.stringify(v)); } catch (e) { /* private window or full: play on without saving */ } } };
 
+  const loadBest = id => { const b = store.get('best.' + id, null); return b && typeof b === 'object' && b.time > 0 && Array.isArray(b.path) && Array.isArray(b.split) ? b : null; };
+
   // ---------- choices ----------
   const TRACKS = ['monza', 'spa', 'singapore'], TYRE = ['soft', 'medium', 'hard'], CAMS = ['chase', 'far', 'onboard', 'cockpit'];
   const pick = (vals, names) => vals.map((v, i) => [v, names[i]]);
@@ -56,7 +58,7 @@
     $('rows').innerHTML = list.map((r, i) => { const o = options(r), v = o.find(([x]) => x === set[r.key]) || o[0]; return `<div class="row${i === focus ? ' on' : ''}" data-i="${i}"><span>${r.label}</span><button type="button" data-d="-1" aria-label="${r.label}: previous">◀</button><b${r.key === 'tyre' ? ` class="t-${v[0]}"` : ''}>${esc(v[1])}</b><button type="button" data-d="1" aria-label="${r.label}: next">▶</button></div>`; }).join('');
     $('start').className = focus === list.length ? 'on' : ''; $('start').textContent = set.mode === 'race' ? 'Start race' : 'Start driving';
     const r = list[focus], hint = r && (typeof r.hint === 'function' ? r.hint(set[r.key]) : typeof r.hint === 'object' ? r.hint[set[r.key]] : r.hint); $('tip').textContent = hint || (r ? '' : 'Press A, Enter or tap to go.');
-    const T = TEAMS[set.team], [n, k] = T.drivers[set.driver], best = store.get('best.' + set.track, null), info = Track.INFO[set.track];
+    const T = TEAMS[set.team], [n, k] = T.drivers[set.driver], best = loadBest(set.track), info = Track.INFO[set.track];
     $('who').innerHTML = `<b>${k}</b><div><strong>${esc(n)}</strong><span>${esc(T.name)}</span></div>`; $('where').innerHTML = `<strong>${esc(info.full)}</strong><span>${(TRACK_DATA[set.track].length / 1000).toFixed(3)} km · Your best ${best && best.time ? fmt(best.time) : 'not set yet'}</span>`;
     const on = $('rows').children[focus]; if (on) on.scrollIntoView({ block: 'nearest' });
   }
@@ -82,13 +84,14 @@
       camH = session.player.h; camY = null; recorded = null; deltaNow = null;
     });
     for (const e of session.cars) if (!e.isPlayer) { if (others.length % 4 === 0) await later(() => {}); const v = new CarModel.CarView(TEAMS[e.team], e.driver); v.setTyre(e.tyre); world.scene.add(v.root); others.push({ e, v }); }
-    const best = store.get('best.' + track.id, null);
-    if (set.mode === 'alone' && best && Array.isArray(best.path) && best.path.length > 40) { ghost = { v: new CarModel.CarView(TEAMS[best.team] || TEAMS[0], best.driver === 1 ? 1 : 0, { ghost: true }), best }; world.scene.add(ghost.v.root); ghost.v.root.visible = false; }
+    const best = loadBest(track.id);
+    if (set.mode === 'alone' && best && best.path.length > 40) { ghost = { v: new CarModel.CarView(TEAMS[best.team] || TEAMS[0], best.driver === 1 ? 1 : 0, { ghost: true }), best }; world.scene.add(ghost.v.root); ghost.v.root.visible = false; }
     session.best = best; input.clear(); input.lost = false; clock.left = 0; edges = {}; $('loading').hidden = true; show('drive'); $('msg').textContent = ''; $('tower').innerHTML = ''; hudCache.clear(); world.setLights(0); sound.live(true);
     if (set.mode === 'alone') say('Flying lap: the clock starts at the line');
   }
   function clearRace() { for (const o of others) o.v.dispose(); others = []; if (ghost) { ghost.v.dispose(); ghost = null; } session = null; }
   function show(s) {
+    if (s === 'drive' && document.activeElement) document.activeElement.blur(); // so Space means boost, not the last button
     state = s; for (const [id, on] of [['menu', s === 'menu'], ['hud', s === 'drive' || s === 'pause' || s === 'results'], ['paused', s === 'pause'], ['results', s === 'results'], ['touch', s === 'drive' && input.touch.on]]) $(id).hidden = !on;
     $('tpit').hidden = set.mode !== 'race'; document.body.dataset.state = s; listFocus = 0; focusList(); size();
   }
@@ -169,7 +172,7 @@
     const T = Vehicle.TYRES[c.tyre]; put('tyre', T.label); $('tyre').style.color = T.color; c.wear.forEach((x, i) => { const el = $('w' + i), left = Math.round((1 - x) * 100); if (el.textContent !== left + '%') el.textContent = left + '%'; const k = left < 30 ? 'bad' : left < 55 ? 'warn' : c.temp[i] < 72 ? 'cold' : c.temp[i] > 118 ? 'warn' : ''; if (el.className !== k) el.className = k; });
     $('tyres').hidden = !race; put('pitcall', S.autopilot === 'pit' ? 'In the pit lane' : S.call ? `Box this lap: ${Vehicle.TYRES[S.call].label}` : S.needsStop && m.used.size < 2 ? 'Stop still to make' : ''); put('pitcall', S.call ? 'call' : '', 'className');
     const lights = $('lights'); lights.hidden = !race || S.state === 'green'; if (!lights.hidden) [...lights.children].forEach((x, k) => { x.className = k < S.lights ? 'on' : ''; });
-    put('help', !race && m.laps < 1 || S.raceTime < 12 && race ? helpText() : ''); const wrong = Math.abs(Track.wrapPi(c.h - track.heading(c.s))) > 2 && !S.autopilot; put('stuck', wrong && c.speed > 4 ? 'Wrong way' : c.speed < 2 && S.state === 'green' && !S.autopilot && S.raceTime > 6 ? (input.device === 'pad' ? 'Stuck? Press View / Share to get back on track' : input.device === 'touch' ? 'Stuck? Tap Reset' : 'Stuck? Press R to get back on track') : '');
+    const mute = sound.ctx && sound.ctx.state === 'suspended' && set.volume > 0; put('help', mute ? 'Click the page once to switch the sound on' : !race && m.laps < 1 || S.raceTime < 12 && race ? helpText() : ''); const wrong = Math.abs(Track.wrapPi(c.h - track.heading(c.s))) > 2 && !S.autopilot; put('stuck', wrong && c.speed > 4 ? 'Wrong way' : c.speed < 2 && S.state === 'green' && !S.autopilot && S.raceTime > 6 ? (input.device === 'pad' ? 'Stuck? Press View / Share to get back on track' : input.device === 'touch' ? 'Stuck? Tap Reset' : 'Stuck? Press R to get back on track') : '');
     const g = $('map').getContext('2d'); g.clearRect(0, 0, 150, 150); g.drawImage(mapPath, 0, 0); const dot = (x, z, col, r) => { const [a, b] = mapScale(x, z); g.fillStyle = '#17181c'; g.fillRect(a - r - 1, b - r - 1, 2 * r + 2, 2 * r + 2); g.fillStyle = col; g.fillRect(a - r, b - r, 2 * r, 2 * r); };
     for (const { e } of others) dot(e.car.x, e.car.z, teamColor(e.team), 2); if (ghost && ghost.v.root.visible) dot(ghost.v.root.position.x, ghost.v.root.position.z, '#8fd0ff', 2); dot(c.x, c.z, '#ffe11a', 3.5);
   }
@@ -269,6 +272,7 @@
   $('rows').onclick = e => { const r = e.target.closest('.row'); if (!r) return; focus = +r.dataset.i; const b = e.target.closest('button'); sound.wake(); step(rows()[focus], b ? +b.dataset.d : 1); };
   $('start').onclick = () => start(); document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACTIONS[b.dataset.act](); });
   $('full').onclick = () => { const d = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : d.requestFullscreen ? d.requestFullscreen() : Promise.reject()).catch(() => { $('full').textContent = 'Full screen is not allowed here'; }); };
+  for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, () => { if (state !== 'loading' || sound.ctx) sound.wake(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause('Paused while you were away.'); });
   stage.onpointerdown = e => { if (state !== 'menu') return; let x = e.clientX; dragging = true; stage.setPointerCapture(e.pointerId); stage.onpointermove = m => { orbit -= (m.clientX - x) * .008; x = m.clientX; }; stage.onpointerup = stage.onpointercancel = () => { stage.onpointermove = null; dragging = false; }; };
   {

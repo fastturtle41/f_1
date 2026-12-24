@@ -22,7 +22,7 @@ for (const id of ['monza', 'spa', 'singapore']) test(`a five-lap race at ${id}: 
   assert.ok(s.cars.every(c => c.finish), 'everyone finishes'); assert.ok(s.cars.every(c => c.used.size === 2 && c.stops === 1), 'everyone stops once on another compound');
   assert.ok(overlap / samples < .001, `cars inside each other: ${overlap} of ${samples}`);
   const pit = ev.filter(e => ['pitin', 'pitout'].includes(e.type)).map(e => e.at); assert.equal(pit.length, 2);
-  const T = s.track, v = T.profile(Vehicle.limits(T)); let by = 0; for (let d = T.pit.in; d < T.length + T.pit.out; d++) by += T.LR[T.idx(d)] / v[T.idx(d)]; const cost = pit[1] - pit[0] - by; assert.ok(cost > 15 && cost < 30, `stop cost ${cost.toFixed(1)} s`);
+  const T = s.track, v = T.profile(Vehicle.limits(T)); let by = 0; for (let d = T.pit.in; d < T.length + T.pit.out; d++) by += T.LR[T.idx(d)] / v[T.idx(d)]; const cost = pit[1] - pit[0] - by; assert.ok(cost > 13 && cost < 32, `stop cost ${cost.toFixed(1)} s`);
   assert.equal(s.player.tyre, 'soft');
 });
 test('lights go on one by one and the car is held until they go out', () => {
@@ -40,6 +40,14 @@ test('alone: flying start, timed laps, off-track laps do not count', () => {
   const t = new Session(track('monza'), TEAMS, { mode: 'alone' }); run(t, 1, { each: t => !t.me.started }); t.player.place(700, 12, 5); t.me.lastS = t.player.s; run(t, .01, { controls: () => ({ steer: 0, throttle: 0, brake: 1 }) }); assert.equal(t.valid, false);
 });
 test('using one compound in a long race costs 30 seconds', () => { const s = race('singapore', { level: 'rookie', laps: 5 }); const ev = run(s, 14, { each: s => !s.me.finish }); assert.ok(ev.some(e => e.type === 'penalty' && e.seconds === 30)); assert.ok(s.penalty >= 30); });
+test('a stop costs realistic time and gives the car back in the right place', () => {
+  for (const [id, lo, hi] of [['monza', 20, 28], ['spa', 15, 26], ['singapore', 17, 29]]) {
+    const s = race(id, { level: 'rookie', grid: 1 }), T = s.track; let inAt, outAt, before = 0, jump = 0, asked = false;
+    run(s, 5, { grip: .95, each: s => { if (!asked && s.raceTime > 5) { asked = true; s.callPit('hard'); } if (s.autopilot === 'pit' && inAt === undefined) inAt = s.raceTime; if (inAt !== undefined && !s.autopilot && outAt === undefined) { outAt = s.raceTime; assert.ok(Math.abs(s.player.d) < T.val(T.W, s.player.s), `${id}: handed back off the road, d ${s.player.d.toFixed(1)}`); assert.ok(Math.abs(T.delta(s.player.s, T.pit.out)) < 12, `${id}: handed back at ${s.player.s.toFixed(0)}`); }
+      jump = Math.max(jump, Math.abs(s.me.dist - before)); before = s.me.dist; return outAt === undefined || s.raceTime < outAt + 3; } });
+    const v = T.profile(Vehicle.limits(T)); let by = 0; for (let d = T.pit.in; d < T.length + T.pit.out; d++) by += T.LR[T.idx(d)] / v[T.idx(d)]; const cost = outAt - inAt - by; assert.ok(cost > lo && cost < hi, `${id}: ${cost.toFixed(1)} s`); assert.ok(s.me.laps === 1 && s.me.dist > T.length + T.pit.out, `${id}: dist ${s.me.dist.toFixed(0)}`); console.log(`# stop at ${id}: ${cost.toFixed(1)} s lost`);
+  }
+});
 test('levels are really different', () => {
   const lap = level => { const s = race('monza', { level, laps: 3 }); run(s, 9, { controls: () => ({ steer: 0, throttle: 0, brake: 1 }), each: s => !s.flag }); return Math.min(...s.cars.filter(c => c.bestLap).map(c => c.bestLap)); };
   const t = ['rookie', 'amateur', 'pro', 'legend'].map(lap); for (let i = 1; i < 4; i++) assert.ok(t[i] < t[i - 1] - .8, t.join(' ')); assert.ok(t[0] < 100 && t[3] > 79, t.join(' ')); console.log('# best laps at Monza', t.map(x => x.toFixed(1)).join(' '));
@@ -47,5 +55,14 @@ test('levels are really different', () => {
 test('rivals go round a parked car instead of through it', () => {
   const s = race('monza', { level: 'pro', laps: 3, grid: 1 }); let contact = 0; run(s, 5, { controls: () => ({ steer: 0, throttle: 0, brake: .4 }), each: s => { contact += s.events.filter(e => e.type === 'contact').length; return s.raceTime < 100; } });
   assert.ok(s.me.pos === 22, `pos ${s.me.pos}`); assert.ok(s.player.speed < 1); assert.ok(contact < 4, `hit ${contact} times`);
+});
+test('rivals race cleanly: someone who looks where the others are is not rammed and does not end up last', () => {
+  let rammed = 0, places = 0; const seeds = [1, 2, 3, 4];
+  for (const seed of seeds) {
+    const s = race('monza', { laps: 3, seed, tyre: 'soft' }), bot = new Bot(s.player, .93), near = () => s.cars.filter(e => !e.isPlayer && !e.lane).map(e => ({ gap: s.track.delta(s.player.s, e.car.s), d: e.car.d, v: e.car.v }));
+    for (let i = 0; i < 240 * 360 && !s.me.finish; i++) { const n = near(); s.step(DT, bot.controls(n)); for (const e of s.events) if (e.type === 'contact' && e.force > 2.5) { const o = n.filter(o => Math.abs(o.gap) < 8).sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap))[0]; if (o && o.gap < -1.5) rammed++; } s.events.length = 0; }
+    places += s.me.pos;
+  }
+  assert.ok(rammed <= 8, `rammed ${rammed} times in ${seeds.length} races`); assert.ok(places / seeds.length < 15, `average finish ${places / seeds.length}`);
 });
 test('a hidden tab does not jump the race ahead', () => { const c = new Session.Clock(); assert.equal(c.advance(1 / 60), 4); assert.ok(c.advance(45) <= 24); assert.equal(c.advance(-3), 0); });

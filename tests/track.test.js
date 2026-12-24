@@ -30,7 +30,15 @@ test('pit lane leaves and rejoins the road, on the correct side, without kinks',
     for (const [i, s] of [[0, p.in], [n - 1, p.out]]) { const q = t.project(p.X[i], p.Z[i]); assert.ok(Math.abs(q.d) < t.val(t.W, s) && Math.sign(q.d) === p.side, `${t.id} end ${i} d=${q.d}`); }
     for (let i = 1; i < n; i++) assert.ok(Math.abs(Track.wrapPi(p.H[i] - p.H[i - 1])) < .12, `${t.id} kink at ${i}`);
     const mid = t.project(p.X[p.box[5]], p.Z[p.box[5]]); assert.ok(Math.abs(mid.d) > 15, `${t.id} boxes too close: ${mid.d}`);
+    for (let i = 1; i < n; i++) { const step = t.delta(p.S[i - 1], p.S[i]); assert.ok(step >= -1e-6 && step < 16, `${t.id} lane position jumps ${step.toFixed(1)} m at ${i}`); }
+    assert.ok(Math.abs(t.delta(p.S[n - 1], t.project(p.X[n - 1], p.Z[n - 1]).s)) < 6, `${t.id} lane ends at the wrong place`);
     assert.ok(p.box[10] > p.from && p.box[0] < p.to, `${t.id} boxes outside the speed limit`); assert.equal(p.box.length, 11); for (let i = 1; i < 11; i++) assert.ok(p.box[i - 1] - p.box[i] >= 11, `${t.id} boxes overlap ${p.box}`);
+  }
+});
+test('no barrier and no pit road cuts across another part of the track', () => {
+  for (const t of Object.values(T)) {
+    for (let i = 0; i < t.N; i += 5) for (const side of [1, -1]) { const s = i * t.ds, p = t.at(s, side * t.wall(s, side)), q = t.project(p.x, p.z); assert.ok(Math.abs(q.d) > t.val(t.W, q.s) + .5, `${t.id}: barrier at ${s.toFixed(0)} side ${side} stands on the road at ${q.s.toFixed(0)} (d ${q.d.toFixed(1)})`); }
+    const p = t.pit; for (let i = 90; i < p.n - 90; i += 3) { const q = t.project(p.X[i], p.Z[i]); assert.ok(Math.abs(q.d) > t.val(t.W, q.s) + 2, `${t.id}: pit road on the track at ${q.s.toFixed(0)} (d ${q.d.toFixed(1)}, step ${i} of ${p.n})`); }
   }
 });
 test('straights are found', () => { assert.ok(T.monza.wings.length >= 3); assert.ok(T.spa.wings.length >= 2); assert.ok(T.singapore.wings.length >= 2); });

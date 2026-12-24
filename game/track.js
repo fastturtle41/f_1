@@ -13,12 +13,12 @@ const Track = (() => {
     spa: {
       name: 'Spa', full: 'Circuit de Spa-Francorchamps', turns: 19, spawn: [6775, 42], aero: { cl: 4.7, cd: 1.12, clX: 2.9, cdX: .72 },
       corners: [['La Source', 260], ['Eau Rouge', 940], ['Raidillon', 1080], ['Les Combes', 2325], ['Malmedy', 2516], ['Bruxelles', 2936], ['Pouhon', 3800], ['Fagnes', 4450], ['Stavelot', 4816], ['Paul Frère', 5044], ['Blanchimont', 5900], ['Bus Stop', 6638]],
-      pit: { side: -1, in: 6470, limitIn: 6500, limitOut: 300, out: 470, off: 20, mergeA: 6745, mergeB: 100 },
+      pit: { side: -1, in: 6400, via: [[6500, -20], [6660, -30], [6700, -24]], limitIn: 6515, limitOut: 340, out: 470, off: 20, mergeA: 6745, mergeB: 100 },
     },
     singapore: {
       name: 'Singapore', full: 'Marina Bay Street Circuit', turns: 19, spawn: [4735, 46], aero: { cl: 5.4, cd: 1.36, clX: 3.5, cdX: .92 },
       corners: [['Sheares', 298], ['Turn 3', 444], ['Turn 5', 848], ['Memorial', 1672], ['Turn 8', 1884], ['Turn 9', 2080], ['Turn 10', 2600], ['Anderson Bridge', 2790], ['Turn 13', 2935], ['Turn 14', 3483], ['Turn 16', 4240], ['Turn 18', 4575]],
-      pit: { side: 1, in: 4430, limitIn: 4500, limitOut: 190, out: 405, off: 18, mergeA: 4755, mergeB: 170 },
+      pit: { side: 1, in: 4450, via: [[4520, 12], [4640, 17]], limitIn: 4560, limitOut: 190, out: 405, off: 18, mergeA: 4755, mergeB: 170 },
     },
   };
 
@@ -135,7 +135,10 @@ const Track = (() => {
           pts.push([h0 * a.x + h1 * k * Math.sin(a.h) + h2 * b.x + h3 * k * Math.sin(b.h), h0 * a.z + h1 * k * Math.cos(a.h) + h2 * b.z + h3 * k * Math.cos(b.h)]);
         }
       };
-      curve(A, B);
+      // some entries need a way round a corner: points it must pass, as [s, d]
+      const stops = [A, ...(p.via || []).map(([s, d]) => this.at(s, d)), B];
+      for (let i = 1; i < stops.length - 1; i++) stops[i].h = Math.atan2(stops[i + 1].x - stops[i - 1].x, stops[i + 1].z - stops[i - 1].z);
+      for (let i = 0; i < stops.length - 1; i++) curve(stops[i], stops[i + 1]);
       for (let s = from; s < to; s += 6) { const q = this.at(s, side * p.off); pts.push([q.x, q.z]); }
       curve(C, D); pts.push([D.x, D.z]);
       // even spacing
@@ -144,19 +147,25 @@ const Track = (() => {
         const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az);
         while (acc < l) { X.push(ax + (bx - ax) * acc / l); Z.push(az + (bz - az) * acc / l); acc += 1; } acc -= l;
       }
-      const n = p.n = X.length, H = [], S = [], Y = [];
-      let hint = p.in;
+      const n = p.n = X.length, H = [], S = [], Y = [], span = L - p.in + p.out;
+      for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); H.push(Math.atan2(X[b] - X[a], Z[b] - Z[a])); }
+      // Which metre of the lap is each point level with? The lane may cut inside a hairpin, where "nearest" jumps from
+      // one leg to the other: search the whole stretch, never go backwards, then share the jump out evenly.
+      const run = []; let far = 0;
       for (let i = 0; i < n; i++) {
-        const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); H.push(Math.atan2(X[b] - X[a], Z[b] - Z[a]));
-        const q = this.project(X[i], Z[i], hint);
-        // the pit road may cut across the inside of a hairpin: never let s run backwards
-        hint = this.delta(hint, q.s) >= 0 && this.delta(hint, q.s) < 60 ? q.s : this.wrap(hint + .5);
-        S.push(hint);
+        let best = far, bd = Infinity; for (let u = 0; u <= span; u += 2) { const k = this.idx(p.in + u), dx = this.X[k] - X[i], dz = this.Z[k] - Z[i], d = dx * dx + dz * dz; if (d < bd) { bd = d; best = u; } }
+        far = Math.max(far, best); run.push(far);
       }
+      run[0] = 0; run[n - 1] = span;
+      for (let r = 0; r < 60; r++) { let prev = run[0]; for (let i = 1; i < n - 1; i++) { const v = (prev + 2 * run[i] + run[i + 1]) / 4; prev = run[i]; run[i] = v; } }
+      for (let i = 0; i < n; i++) S.push(this.wrap(p.in + run[i]));
       // height: follow the road at both ends, and straight in between when it leaves the road's side
       for (let i = 0; i < n; i++) Y.push(this.val(this.Y, S[i]));
       for (let r = 0; r < 40; r++) for (let i = 1; i < n - 1; i++) Y[i] = (Y[i - 1] + 2 * Y[i] + Y[i + 1]) / 4;
-      Object.assign(p, { X, Z, H, S, Y });
+      // how fast the lane's own bends allow, braking in time for each
+      const V = H.map((_, i) => { const a = Math.max(0, i - 4), b = Math.min(n - 1, i + 4), k = Math.abs(wrapPi(H[b] - H[a])) / (b - a); return Math.min(76, Math.sqrt(16 / Math.max(k, 1e-4))); });
+      for (let i = n - 2; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] ** 2 + 2 * 22));
+      Object.assign(p, { X, Z, H, S, Y, V });
       // the pit wall: closer to the track than the usual barrier, so the lane has its own room behind it
       const wall = side > 0 ? this.WL : this.WR, near0 = p.off - 6.6;
       for (let s = from - 10; s <= to + 10; s++) { const i = this.idx(s), u = Math.min(1, Math.min(s - from + 10, to + 10 - s) / 40); if (wall[i] > near0) wall[i] += (Math.max(near0, this.W[i] + 1.4) - wall[i]) * u * u * (3 - 2 * u); }

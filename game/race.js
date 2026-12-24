@@ -151,9 +151,9 @@ const Session = (() => {
       if (e.isPlayer) { this.autopilot = 'pit'; this.call = null; this.say('pitin', { tyre }); }
     }
     driveLane(e, dt) {
-      const T = this.track, p = T.pit, q = e.lane, c = e.car; let want = q.i < p.from || q.i > p.to ? 76 : LIMIT;
+      const T = this.track, p = T.pit, q = e.lane, c = e.car; let want = Math.min(p.V[Math.min(p.n - 1, Math.floor(q.i))], q.i < p.from || q.i > p.to ? 76 : LIMIT);
       const slowTo = (at, v) => Math.sqrt(v * v + 2 * 24 * Math.max(0, at - q.i)); // brake so as to be at speed v by point `at`
-      if (q.i < p.from) want = Math.min(want, slowTo(p.from, LIMIT)); if (q.i < p.box[10] && q.i > p.from) want = LIMIT;
+      if (q.i < p.from) want = Math.min(want, slowTo(p.from, LIMIT)); 
       if (q.stage === 'in') want = Math.min(want, Math.sqrt(2 * 9 * Math.max(0, q.box - q.i)));
       for (const o of this.cars) if (o !== e && o.lane && o.lane.i > q.i && o.lane.i - q.i < 26) { const same = o.team === e.team && q.stage === 'in'; if (o.lane.stage !== 'box' || same) want = Math.min(want, Math.max(0, (o.lane.i - q.i - 7.5) * 1.2)); }
       if (q.stage === 'box') {
@@ -172,7 +172,7 @@ const Session = (() => {
       if (e.isPlayer) { e.lastS = s; c.vx = q.v; c.vy = 0; c.r = 0; c.w.fill(q.v / VehicleRef.SPEC.R); c.delta = 0; c.wing = 0; c.fax = c.fay = 0; c.pitch = c.roll = 0; c.rpm = 4500 + q.v * 160; c.gear = q.v > 12 ? 2 : 1; c.rumble = c.scrub = c.lock = c.spinUp = 0; c.ground.fill(3); c.canWing = c.boosting = false; }
       else { c.v = q.v; c.yaw = 0; c.dv = 0; c.brake = q.stage === 'in' ? .5 : 0; c.steer = 0; }
       if (q.i >= p.n - 2) {
-        e.lane = null; const r = T.project(c.x, c.z, c.s); c.s = r.s; c.d = r.d;
+        e.lane = null; const r = T.project(c.x, c.z, p.out); c.s = r.s; c.d = r.d;
         if (e.isPlayer) { const v = q.v; c.place(r.s, r.d, v); c.h = h; e.lastS = c.s; this.autopilot = e.finish ? 'finished' : null; this.say('pitout'); } else { c.place(r.s, r.d); c.v = q.v; c.hold = 0; }
       }
     }

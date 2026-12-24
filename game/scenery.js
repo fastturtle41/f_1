@@ -46,7 +46,7 @@ const Scenery = (() => {
       this.sky(); this.lights(renderer); this.drivingLine();
     }
     add(geo, mat, cull = true) { const m = new THREE.Mesh(geo, mat); m.frustumCulled = cull; m.matrixAutoUpdate = false; m.updateMatrix(); this.scene.add(m); this.junk.push(geo, mat); return m; }
-    dispose() { for (const o of this.junk) { o.map && o.map.dispose(); o.dispose && o.dispose(); } this.scene.traverse(o => { o.geometry && o.geometry.dispose(); }); this.env && this.env.dispose(); }
+    dispose() { for (const o of this.junk) { o.map && o.map.dispose(); o.dispose && o.dispose(); } this.scene.traverse(o => { o.geometry && o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); o.material && o.material.dispose(); }); this.sun.shadow.map && this.sun.shadow.map.dispose(); this.env && this.env.dispose(); }
 
     // One strip along the lap, cut into chunks so what is behind the camera is skipped.
     // cols(i) → list of [d, lift]; attrs(i, d, j) → array of 4+4 numbers for the shader.
@@ -386,7 +386,7 @@ const Scenery = (() => {
       const es = new THREE.Scene(), [ec, eg] = cv(16, 128), gr = eg.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, M.env[0]); gr.addColorStop(.47, M.env[1]); gr.addColorStop(.5, M.env[2]); gr.addColorStop(1, M.env[2]); eg.fillStyle = gr; eg.fillRect(0, 0, 16, 128);
       es.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 24), new THREE.MeshBasicMaterial({ map: tex(ec, false), side: THREE.BackSide })));
       for (let i = 0; i < M.panels; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(night ? 3 : 7, night ? .9 : 1.6), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(night ? 14 : 2.6), side: THREE.DoubleSide })); p.position.set((i % 2 ? 1 : -1) * (night ? 5 : 8), 7 + (i % 3), (i - M.panels / 2) * (night ? 2.6 : 6)); p.lookAt(0, 0, 0); es.add(p); }
-      const pm = new THREE.PMREMGenerator(renderer); this.env = pm.fromScene(es, .01); pm.dispose(); this.scene.environment = this.env.texture;
+      const pm = new THREE.PMREMGenerator(renderer); this.env = pm.fromScene(es, .01); pm.dispose(); es.traverse(o => { if (o.isMesh) { o.material.map && o.material.map.dispose(); o.material.dispose(); o.geometry.dispose(); } }); this.scene.environment = this.env.texture;
     }
 
     // The driving line helper: green = keep going, yellow = ease off, red = brake.
