@@ -20,7 +20,7 @@ function rough(id, device, assist, seed) {
   car.place(t.spawn[0], t.val(t.LINE, t.spawn[0]), t.spawn[1] * .8); const late = []; let off = 0, laps = 0, prev = car.s, slide = 0;
   for (let f = 0; f < 60 * 160; f++) {
     const sp = Math.max(car.speed, 5), here = t.idx(car.s), rel = Track.wrapPi(car.h + Math.atan2(car.vy, sp) - t.LH[here]), kap = t.LK[t.idx(car.s + sp * (delay / 60 + .14))] + ((t.LINE[here] - car.d) * w * w - sp * Math.sin(rel) * 1.6 * w) / (sp * sp);
-    late.push({ need: kap * sp * sp / (18 + sp * sp * .0055) * gain + (sp < 40 ? kap * 5 : 0) + (rnd() - .5) * .04, e: v[t.idx(car.s + sp * .16)] - sp }); const q = late[Math.max(0, late.length - delay)];
+    late.push({ need: kap * sp * sp / Math.max(9, 18 + sp * sp * (.0055 + 1.8 * t.KV[t.idx(car.s + sp * (delay / 60 + .1))])) * gain + (sp < 40 ? kap * 5 : 0) + (rnd() - .5) * .04, e: v[t.idx(car.s + sp * .16)] - sp }); const q = late[Math.max(0, late.length - delay)];
     if (device === 'pad') { p.axes[0] = -Math.max(-1, Math.min(1, Math.sign(q.need) * (Math.min(1, Math.abs(q.need)) ** .69 * .88 + .08))); press(p, P.RT, q.e > .5 ? 1 : 0); press(p, P.LT, q.e < -1 ? Math.min(1, -q.e * .4) : 0); i.device = 'pad'; }
     else { i.keys.clear(); if (q.need > i.steer + .03) i.keys.add('left'); if (q.need < i.steer - .03) i.keys.add('right'); if (q.e > .5) i.keys.add('gas'); if (q.e < -1.5) i.keys.add('stop'); }
     const c = i.poll(1 / 60, car.speed); for (let k = 0; k < 4; k++) car.step(1 / 240, c);

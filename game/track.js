@@ -3,6 +3,7 @@
 const Track = (() => {
   const G = 9.81;
   const SURFACE = { GRASS: 0, GRAVEL: 1, TARMAC: 2, ROAD: 3, KERB: 4 };
+  const APRON = 4.2, STRIP = .8; // metres of tarmac between the white line and the stones, or the grass
 
   const INFO = {
     monza: {
@@ -83,7 +84,8 @@ const Track = (() => {
       const i = this.idx(s), w = this.W[i], a = Math.abs(d);
       if (a <= w) return SURFACE.ROAD;
       if (a <= w + 1.15 && (d > 0 ? this.KL[i] : this.KR[i])) return SURFACE.KERB;
-      return d > 0 ? this.SL[i] : this.SR[i];
+      const kind = d > 0 ? this.SL[i] : this.SR[i];
+      return kind === SURFACE.GRAVEL && a <= w + APRON || kind === SURFACE.GRASS && a <= w + STRIP ? SURFACE.TARMAC : kind;
     }
     wall(s, side) {
       const i = this.idx(s);
@@ -180,7 +182,7 @@ const Track = (() => {
   }
 
   function wrapPi(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
-  Track.wrapPi = wrapPi; Track.SURFACE = SURFACE; Track.INFO = INFO;
+  Track.wrapPi = wrapPi; Track.SURFACE = SURFACE; Track.APRON = APRON; Track.STRIP = STRIP; Track.INFO = INFO;
   return Track;
 })();
 if (typeof module !== 'undefined') module.exports = Track;

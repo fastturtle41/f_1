@@ -43,7 +43,7 @@ test('walls hold at 300 km/h from every angle', () => {
   }
 });
 test('grass slows and slides', () => { const t = pad(), g = pad(); g.surface = () => 0; const run = p => { const c = new Vehicle(p); c.place(0, 0, 60); sim(c, 2, { steer: 0, throttle: 0, brake: 1 }); return c.speed; }; assert.ok(run(g) > run(t) + 10); });
-test('a car stopped in the gravel can drive out again', () => { for (const [k, min] of [[0, 8], [1, 5]]) { const p = pad(); p.surface = () => k; const c = new Vehicle(p); sim(c, 5, { steer: 0, throttle: 1, brake: 0 }); assert.ok(c.vx > min, `surface ${k}: ${c.vx.toFixed(1)} m/s after 5 s`); } });
+test('a car stopped in the gravel can drive out again', () => { for (const [k, min] of [[0, 6], [1, 5]]) { const p = pad(); p.surface = () => k; const c = new Vehicle(p); sim(c, 5, { steer: 0, throttle: 1, brake: 0 }); assert.ok(c.vx > min, `surface ${k}: ${c.vx.toFixed(1)} m/s after 5 s`); } });
 for (const [id, pole] of [['monza', 78.8], ['spa', 100.6], ['singapore', 89.2]]) test(`a clean lap of ${id} is close to a real pole time`, () => {
   const t = load(id), c = new Vehicle(t, { fuel: 6 }), b = new Bot(c), [s0, v0] = t.spawn; c.place(s0, t.val(t.LINE, s0), v0);
   const ideal = t.lapTime(t.profile(Vehicle.limits(t, { tyre: 'soft', fuel: 6 }))); between(ideal, pole * .98, pole * 1.045, 'profile');

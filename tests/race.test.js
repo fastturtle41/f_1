@@ -48,6 +48,13 @@ test('a stop costs realistic time and gives the car back in the right place', ()
     const v = T.profile(Vehicle.limits(T)); let by = 0; for (let d = T.pit.in; d < T.length + T.pit.out; d++) by += T.LR[T.idx(d)] / v[T.idx(d)]; const cost = outAt - inAt - by; assert.ok(cost > lo && cost < hi, `${id}: ${cost.toFixed(1)} s`); assert.ok(s.me.laps === 1 && s.me.dist > T.length + T.pit.out, `${id}: dist ${s.me.dist.toFixed(0)}`); console.log(`# stop at ${id}: ${cost.toFixed(1)} s lost`);
   }
 });
+test('the pit lane never jams, even when the whole field comes in at once', () => {
+  for (const id of ['monza', 'spa', 'singapore']) {
+    const s = race(id, { level: 'pro', laps: 10, seed: 4 }); for (const e of s.cars) if (e.plan) e.plan.lap = 1; let asked = false, busiest = 0, worst = 0; const since = new Map();
+    run(s, 7, { each: s => { if (!asked && s.raceTime > 5) { asked = true; s.callPit('hard'); } let n = 0; for (const e of s.cars) { if (e.lane) { n++; if (!since.has(e)) since.set(e, s.raceTime); worst = Math.max(worst, s.raceTime - since.get(e)); } } busiest = Math.max(busiest, n); return !(since.size === 22 && s.cars.every(e => !e.lane)); } });
+    assert.ok(busiest >= 12, `${id}: only ${busiest} at once`); assert.equal(since.size, 22); assert.ok(s.cars.every(e => e.stops === 1 && !e.lane), `${id}: someone is still in there`); assert.ok(worst < 95, `${id}: one car spent ${worst.toFixed(0)} s in the lane`); console.log(`# ${id}: ${busiest} cars in the lane at once, longest visit ${worst.toFixed(0)} s`);
+  }
+});
 test('levels are really different', () => {
   const lap = level => { const s = race('monza', { level, laps: 3 }); run(s, 9, { controls: () => ({ steer: 0, throttle: 0, brake: 1 }), each: s => !s.flag }); return Math.min(...s.cars.filter(c => c.bestLap).map(c => c.bestLap)); };
   const t = ['rookie', 'amateur', 'pro', 'legend'].map(lap); for (let i = 1; i < 4; i++) assert.ok(t[i] < t[i - 1] - .8, t.join(' ')); assert.ok(t[0] < 100 && t[3] > 79, t.join(' ')); console.log('# best laps at Monza', t.map(x => x.toFixed(1)).join(' '));

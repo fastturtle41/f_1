@@ -107,9 +107,8 @@ const Scenery = (() => {
           vec3 grass = mix(${vec(M.grass[0])}, ${vec(M.grass[1])}, step(.5, fract(sLap / 14.))); grass *= 1. + grain(g, .07) * .7 + grain(g + 3., .25) * .35;
           vec3 stones = ${vec(M.gravel)} * (1. + grain(g, .06) * .5 + grain(g + 5., .2) * .25) * (.92 + .16 * step(.5, fract((ax + soft(g * .4) * 1.5) / 1.6)));
           vec3 apron = ${vec(M.apron)} * (1. + grain(g, .05) * .25) * (.9 + .2 * soft(vec2(d * .4, sLap * .05)));
-          float strip = ${night ? '.0' : '1.6'};
-          vec3 run = kind > 1.5 ? apron : kind > .5 ? (ax < w + 2.6 + strip ? apron : stones) : grass;
-          ${night ? '' : 'if (kind < .5 && ax < w + .5) run = mix(run, apron, .6);'}
+          vec3 run = kind > 1.5 ? apron : kind > .5 ? (ax < w + ${Track.APRON.toFixed(2)} ? apron : stones) : grass;
+          ${night ? '' : 'if (kind < .5 && ax < w + ${Track.STRIP.toFixed(2)}) run = apron;'}
           vec3 col = road;
           if (ax > w) col = (ax < w + 1.15 && kerbOn > .5) ? stripes : run;
           float pool = 1.;

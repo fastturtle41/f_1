@@ -147,7 +147,7 @@ const Session = (() => {
     /** Ask for a stop on this lap. Pass null to cancel. */
     callPit(tyre) { if (this.autopilot) return; this.call = tyre; this.say(tyre ? 'pitcall' : 'pitcancel', { tyre }); }
     enterLane(e, tyre) {
-      const p = this.track.pit, c = e.car, v = e.isPlayer ? c.speed : c.v; e.lane = { i: 0, v: Math.max(v, 12), tyre, stage: 'in', wait: 0, box: p.box[e.team], blend: 0, x0: c.x, z0: c.z, h0: c.h };
+      const p = this.track.pit, c = e.car, v = e.isPlayer ? c.speed : c.v; e.lane = { i: 0, v: Math.max(v, 12), tyre, stage: 'in', wait: 0, box: p.box[e.team], turn: this.laneTurn = (this.laneTurn || 0) + 1, held: 0, blend: 0, x0: c.x, z0: c.z, h0: c.h };
       if (e.isPlayer) { this.autopilot = 'pit'; this.call = null; this.say('pitin', { tyre }); }
     }
     driveLane(e, dt) {
@@ -155,14 +155,21 @@ const Session = (() => {
       const slowTo = (at, v) => Math.sqrt(v * v + 2 * 24 * Math.max(0, at - q.i)); // brake so as to be at speed v by point `at`
       if (q.i < p.from) want = Math.min(want, slowTo(p.from, LIMIT)); 
       if (q.stage === 'in') want = Math.min(want, Math.sqrt(2 * 9 * Math.max(0, q.box - q.i)));
-      for (const o of this.cars) if (o !== e && o.lane && o.lane.i > q.i && o.lane.i - q.i < 26) { const same = o.team === e.team && q.stage === 'in'; if (o.lane.stage !== 'box' || same) want = Math.min(want, Math.max(0, (o.lane.i - q.i - 7.5) * 1.2)); }
+      // one queue in strict order of position, so the car at the very front is always free to go; a dead heat goes to who came in first
+      const parked = o => o.lane.stage === 'box' || o.lane.stage === 'in' && o.lane.box - o.lane.i < 9 && o.lane.v < 1.5;
+      for (const o of this.cars) {
+        if (o === e || !o.lane) continue; const gap = o.lane.i - q.i, mate = o.team === e.team && q.stage === 'in' && o.lane.stage === 'box'; if (gap > 26 || gap < 0 || gap === 0 && o.lane.turn > q.turn || parked(o) && !mate) continue;
+        want = Math.min(want, Math.max(0, (gap - 7.5) * 1.2));
+      }
       if (q.stage === 'box') {
         want = 0; q.wait -= dt;
         if (!q.done && q.wait < q.total * .35) { q.done = true; if (e.isPlayer) c.fit(q.tyre); else { c.tyre = q.tyre; c.wear = 0; } e.tyre = q.tyre; e.used.add(q.tyre); e.stops++; }
-        if (q.wait <= 0) { q.stage = 'out'; if (e.isPlayer) this.say('release', { time: q.total }); }
+        // hold the car while others are coming past, but not for ever
+        const busy = q.wait <= 0 && q.held < 4 && this.cars.some(o => o !== e && o.lane && !parked(o) && o.lane.v > 2 && o.lane.i > q.i - 5 - o.lane.v * 1.1 && o.lane.i < q.i + 6); if (busy) q.held += dt;
+        if (q.wait <= 0 && !busy) { q.stage = 'out'; q.turn = this.laneTurn = (this.laneTurn || 0) + 1; if (e.isPlayer) this.say('release', { time: q.total }); }
       }
       if (q.stage === 'in' && q.box - q.i < .7) { q.stage = 'box'; q.i = q.box; q.v = 0; q.total = q.wait = 2.0 + this.rnd() * .7 + (this.rnd() < .08 ? 1.6 : 0); if (e.isPlayer) this.say('boxed'); }
-      const a = clamp((want - q.v) / dt, -30, q.stage === 'out' ? 11 : 12); q.v = q.stage === 'box' ? 0 : Math.max(q.stage === 'in' ? .8 : 0, q.v + a * dt); q.i += q.v * dt; q.blend = Math.min(1, q.blend + dt * 1.6);
+      const a = clamp((want - q.v) / dt, -30, q.stage === 'out' ? 11 : 12); q.v = q.stage === 'box' ? 0 : Math.max(q.stage === 'in' && q.box - q.i < 3 && want > 0 ? .8 : 0, q.v + a * dt); q.i += q.v * dt; q.blend = Math.min(1, q.blend + dt * 1.6);
       const k = Math.min(p.n - 1.001, q.i), i = Math.floor(k), u = k - i, mix = A => A[i] + (A[i + 1] - A[i]) * u, h = p.H[i] + TrackRef.wrapPi(p.H[i + 1] - p.H[i]) * u, stop = clamp(1 - Math.abs(q.box - q.i) / 14, 0, 1) * -p.side;
       // pull over into the box, out again after it
       let x = mix(p.X) - Math.cos(h) * stop * 2.5, z = mix(p.Z) + Math.sin(h) * stop * 2.5; const s = T.wrap(p.S[i] + T.delta(p.S[i], p.S[i + 1]) * u);
