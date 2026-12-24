@@ -23,11 +23,13 @@ STEP = 4.0
 
 TRACKS = {
     'monza': dict(csv='Monza', geo='it-1922', reverse=False, length=5793, half=(5.6, 7.2), widen=1.25, smooth=2.6, hsmooth=130,
-                  inside=9, straight=11, outside=34, gap=0, corner=GRAVEL),
+                  inside=9, straight=11, outside=60, corner=GRAVEL),
     'spa': dict(csv='Spa', geo='be-1925', reverse=False, length=7004, half=(5.6, 8.0), widen=1.25, smooth=2.6, hsmooth=70, dip=(894, 1500, 27),
-                inside=9, straight=11, outside=30, gap=0, corner=GRAVEL),
+                inside=9, straight=11, outside=56, corner=GRAVEL,
+                keep=[(6540, 7004, -1, 27), (0, 330, -1, 27)],  # the pit lane needs its own room here
+                paved=[(150, 440)]),  # La Source: tarmac run-off, as in reality
     'singapore': dict(csv=None, geo='sg-2008', reverse=True, length=4927, half=(5.8, 5.8), widen=1, smooth=3.2, hsmooth=150, flat=.12,
-                      inside=1.6, straight=2.2, outside=7, gap=0, corner=TARMAC),
+                      inside=1.6, straight=2.2, outside=7, corner=TARMAC),
 }
 
 
@@ -221,7 +223,11 @@ def build(name, cfg, tum, geo, heights):
         inn = bend * (np.sign(ks) == side)
         inn = np.max([np.roll(inn, j) for j in range(-int(12 / ds), int(12 / ds))], axis=0)
         want = half + cfg['straight'] + (cfg['outside'] - cfg['straight']) * spread + (cfg['inside'] - cfg['straight']) * inn * (1 - spread)
-        want = gaussian_filter1d(want, 14 / ds, mode='wrap')
+        for a, b, sd, most in cfg.get('keep', []):
+            if sd == side:
+                on = (np.arange(n) * ds >= a) & (np.arange(n) * ds <= b)
+                want = np.where(on, np.minimum(want, most), want)
+        want = gaussian_filter1d(want, (20 if name != 'singapore' else 14) / ds, mode='wrap')
         # never past the centre of the bend
         lim = np.where(k * side > 1e-4, .80 / np.maximum(k * side, 1e-4), 1e9)
         lim = np.min([np.roll(lim, j) for j in range(-4, 5)], axis=0)
@@ -230,7 +236,10 @@ def build(name, cfg, tum, geo, heights):
         w = np.min([np.roll(w, j) for j in range(-3, 4)], axis=0)
         w = np.maximum(gaussian_filter1d(w, 2.5, mode='wrap'), half + 1.0)
         walls.append(w)
-        kinds.append(np.where((spread > .25) | (inn > .6), cfg['corner'] if name != 'singapore' else TARMAC, GRASS if name != 'singapore' else TARMAC))
+        kind = np.where((spread > .25) | (inn > .6), cfg['corner'] if name != 'singapore' else TARMAC, GRASS if name != 'singapore' else TARMAC)
+        for a, b in cfg.get('paved', []):
+            kind[(np.arange(n) * ds >= a) & (np.arange(n) * ds <= b)] = TARMAC
+        kinds.append(kind)
         # kerbs where the racing line comes close to this edge near a bend
         near = (half - side * line < 2.0) & (np.max([np.roll(np.abs(ks), j) for j in range(-10, 11)], axis=0) > 1 / 420)
         near = np.max([np.roll(near, j) for j in range(-3, 4)], axis=0)

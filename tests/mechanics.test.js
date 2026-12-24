@@ -52,7 +52,8 @@ test('gravel: the front wheels plough on, steering barely bends the path', () =>
 test('gravel: sideways digs in hardest, and the car does not swing back by itself', () => {
   const side = go(S.GRAVEL, 120, {}, 10, { slide: 1.4 }), straight = go(S.GRAVEL, 120, {}, 10); assert.ok(side.dist < straight.dist * .85, `${side.dist.toFixed(0)} m sideways, ${straight.dist.toFixed(0)} m straight`); between((120 / 3.6) ** 2 / (2 * side.dist) / G, .95, 1.7, 'average g sideways'); assert.ok(Math.abs(side.car.h) > .7, `ended at ${(side.car.h * 57.3).toFixed(0)} degrees`);
 });
-test('gravel: you can crawl out on the gas, slowly', () => { const a = go(S.GRAVEL, 0, { throttle: 1 }, 9); between(a.at(4), 7, 30, 'km/h after 4 s'); between(a.at(8.5), 14, 42, 'crawling speed'); const pro = go(S.GRAVEL, 0, { throttle: 1 }, 6, { assist: 'pro' }); assert.ok(pro.at(5) < a.at(5) + 1, 'spinning the wheels wildly is not faster'); });
+test('gravel: you can crawl out on the gas, slowly', () => { const a = go(S.GRAVEL, 0, { throttle: 1 }, 9); between(a.at(4), 7, 30, 'km/h after 4 s'); between(a.at(8.5), 14, 42, 'crawling speed'); const pro = go(S.GRAVEL, 0, { throttle: 1 }, 6, { assist: 'pro' }); assert.ok(pro.at(5) < a.at(5) + 1, 'spinning the wheels wildly is not faster');
+  between(go(S.GRAVEL, 100, { throttle: 1 }, 10).at(9), 35, 55, 'km/h the gas can hold for a car that keeps rolling'); const dug = go(S.GRAVEL, 0, { throttle: 1 }, 12, { assist: 'pro' }).at(11); assert.ok(dug < 20, `without traction help a floored pedal digs in: ${dug.toFixed(0)} km/h`); });
 test('gravel: at a crawl the wheels do steer, so you can drive back to the track', () => {
   let h = 0, turned = 0, dist = 0; const a = go(S.GRAVEL, 14, { throttle: 1, steer: 1 }, 8, { each: c => { turned += Track.wrapPi(c.h - h); h = c.h; } }); between(a.dist / Math.abs(turned), 9, 22, 'turning radius in metres');
   require('../game/data/monza.js'); const t = new Track(TRACK_DATA.monza);

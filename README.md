@@ -17,11 +17,13 @@ A Formula 1 game drawn in fine pixel art. Monza, Spa and Singapore, 11 teams and
 | Pause | Menu (Options) | Esc |
 | Helpers off: gear up / down, wings | A / X, Y (Cross / Square, Triangle) | E / Q, F |
 
+In the garage, **Steering** sets how fast the wheel follows your thumb: Calm, Normal or Quick.
+
 Phones and tablets get on-screen controls. Holding the brake while standing still makes the car creep backwards.
 
 ## How it is built
 
-Plain scripts, no build step. `game/vehicle.js` is the car (four tyres, load transfer, downforce, gears, battery), `rivals.js` and `race.js` the racing, `scenery.js`, `car.js` and `look.js` the picture. Design and plan are in `docs/superpowers/`.
+Plain scripts, no build step. `game/vehicle.js` is the car (four tyres, load transfer, downforce, gears, battery), `rivals.js` and `race.js` the racing, `scenery.js`, `car.js` and `look.js` the picture. How the car is checked against real figures: `docs/mechanics.md`. Design and plan are in `docs/superpowers/`.
 
 Tests need Node 22 or later:
 

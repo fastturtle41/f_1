@@ -20,12 +20,13 @@
     { key: 'level', label: 'Rivals', opts: Object.entries(Rivals.LEVELS).map(([k, l]) => [k, l.label]), race: true, hint: 'How fast the other 21 drivers are.' },
     { key: 'grid', label: 'You start', opts: pick([1, 5, 10, 16, 22], ['1st', '5th', '10th', '16th', 'Last']), race: true },
     { key: 'assist', label: 'Helpers', opts: pick(['easy', 'normal', 'pro'], ['Easy', 'Normal', 'Off']), hint: { easy: 'Helps with braking, slides, gears and wings.', normal: 'Automatic gears and wings, light traction help. You brake.', pro: 'No help. You change gear and open the wings. The car can spin.' } },
+    { key: 'feel', label: 'Steering', opts: pick(['calm', 'normal', 'quick'], ['Calm', 'Normal', 'Quick']), hint: { calm: 'Slow hands on the wheel. Forgiving.', normal: 'Turns in the way a real driver does.', quick: 'Reacts at once. Easy to overdo.' } },
     { key: 'line', label: 'Driving line', opts: pick([0, 1, 2], ['Off', 'Corners', 'Full']), hint: 'Green: keep going. Yellow: ease off. Red: brake.' },
     { key: 'cam', label: 'Camera', opts: pick(CAMS, ['Chase', 'Far chase', 'Onboard', 'Cockpit']), hint: 'You can also change it while driving.' },
     { key: 'volume', label: 'Sound', opts: pick([0, .25, .45, .7, 1], ['Off', 'Low', 'Medium', 'Loud', 'Full']) },
     { key: 'rumble', label: 'Rumble', opts: pick([true, false], ['On', 'Off']), hint: 'Controller shakes on kerbs, wheel locks and hits.' },
   ];
-  const DEFAULT = { mode: 'alone', track: 'monza', team: 0, driver: 0, tyre: 'soft', laps: 5, level: 'amateur', grid: 10, assist: 'normal', line: 1, cam: 'chase', volume: .7, rumble: true };
+  const DEFAULT = { mode: 'alone', track: 'monza', team: 0, driver: 0, tyre: 'soft', laps: 5, level: 'amateur', grid: 10, assist: 'normal', feel: 'normal', line: 1, cam: 'chase', volume: .7, rumble: true };
   const set = { ...DEFAULT }, saved = store.get('settings', {});
   for (const r of ROWS) { const o = r.key === 'driver' ? [[0], [1]] : typeof r.opts === 'function' ? r.opts() : r.opts; if (saved && o.some(([v]) => v === saved[r.key])) set[r.key] = saved[r.key]; } // only values that still exist
 
@@ -68,14 +69,14 @@
     if (key === 'team' || key === 'driver') { clearTimeout(change.t); change.t = setTimeout(dressCar, 60); }
     if (key === 'tyre' && menuCar) menuCar.setTyre(set.tyre);
     if (key === 'track' && before.track !== value && state === 'menu') { clearTimeout(trackTimer); trackTimer = setTimeout(async () => { if (state !== 'menu') return; if (track.id !== set.track) await loadWorld(set.track); }, 260); }
-    if (key === 'volume') { sound.volume = set.volume; sound.level(); } if (key === 'rumble') input.rumbleOn = set.rumble; renderMenu();
+    if (key === 'volume') { sound.volume = set.volume; sound.level(); } if (key === 'rumble') input.rumbleOn = set.rumble; if (key === 'feel') input.feel = set.feel; renderMenu();
   }
   function step(row, d) { const o = options(row), i = o.findIndex(([v]) => v === set[row.key]); change(row.key, o[(i + d + o.length) % o.length][0]); sound.beep(d > 0 ? 620 : 520, .05, .06); }
   function dressCar() { if (menuCar) menuCar.dispose(); menuCar = new CarModel.CarView(TEAMS[set.team], set.driver, { player: true }); menuCar.setTyre(set.tyre); world.scene.add(menuCar.root); }
 
   // ---------- starting and stopping ----------
   async function start() {
-    if (state === 'loading') return; sound.wake(); sound.volume = set.volume; sound.level(); input.rumbleOn = set.rumble; state = 'loading'; clearTimeout(trackTimer);
+    if (state === 'loading') return; sound.wake(); sound.volume = set.volume; sound.level(); input.rumbleOn = set.rumble; input.feel = set.feel; state = 'loading'; clearTimeout(trackTimer);
     if (track.id !== set.track) await loadWorld(set.track); $('loading').hidden = false; $('loading').textContent = set.mode === 'race' ? 'Lining up the grid…' : 'Warming the tyres…';
     clearRace();
     await later(() => {
@@ -203,8 +204,8 @@
   function marks(dt) {
     const c = session.player, P = viewCar, sh = Math.sin(P.h), ch = Math.cos(P.h), at = (px, py) => [P.x + sh * px + ch * py, P.z + ch * px - sh * py], vx = c.vx * sh, vz = c.vx * ch, moving = c.speed > 6;
     [[1.7, .81], [1.7, -.81], [-1.7, .76], [-1.7, -.76]].forEach(([px, py], i) => {
-      const [x, z] = at(px, py), g = c.ground[i], soft = g < 2, hot = i < 2 ? c.lock > .4 && c.w[i] * .355 < c.vx * .6 : c.spinUp > .2 && c.long[i] > .18, slide = c.slip[i] > 1.25 && moving; fx.skid(i, x, P.y, z, sh, ch, i < 2 ? .26 : .34, !soft && moving && (hot || slide) ? 1 : 0);
-      if (!soft && moving && (hot || slide && c.slip[i] > 1.6) && Math.random() < dt * 40) fx.smoke(x, P.y, z, vx, vz, clamp(c.slip[i] * .3, .2, 1)); if (soft && moving && Math.random() < dt * 45) fx.dust(x, P.y, z, vx, vz, g);
+      const [x, z] = at(px, py), g = c.ground[i], soft = g < 2, hot = i < 2 ? c.lock > .4 && c.w[i] * .355 < c.vx * .6 : c.spinUp > .2 && c.long[i] > .18, slide = c.slip[i] > 1.25 && moving; fx.skid(i, x, P.y, z, sh, ch, i < 2 ? .27 : .36, soft ? (c.speed > .5 ? 1 : 0) : moving && (hot || slide) ? 1 : 0);
+      if (!soft && moving && (hot || slide && c.slip[i] > 1.6) && Math.random() < dt * 40) fx.smoke(x, P.y, z, vx, vz, clamp(c.slip[i] * .3, .2, 1)); if (soft && c.speed > 1.5) { const dig = clamp(c.speed / 30 + Math.abs(c.long[i]) * .5, .15, 1.4); if (Math.random() < dt * 34 * dig) fx.dust(x, P.y, z, vx, vz, g); if (g === 1) for (let k = 0; k < 2; k++) if (Math.random() < dt * 60 * dig) fx.stone(x, P.y, z, vx, vz, dig); }
     });
     const press = 9.81 + track.val(track.KV, c.s) * c.vx * c.vx; if (c.speed > 62 && (press > 14 || c.wing > .8 && Math.random() < dt * 2.2 || c.rumble > .8 && Math.random() < dt * 14)) for (let k = 0; k < 4; k++) fx.spark(...(p => [p[0], P.y, p[1]])(at(-1.7, 0)), vx, vz);
     if (c.hit > 1.5 && !marks.hit) { marks.hit = true; for (let k = 0; k < 14; k++) fx.spark(P.x + sh, P.y + .3, P.z + ch, vx * .6, vz * .6); shake = Math.min(1.2, shake + c.hit * .1); sound.burst(Math.min(.6, .15 + c.hit * .05), .22, 420); input.rumble(1, .6, 220, performance.now()); } else if (c.hit < .6) marks.hit = false;
@@ -213,10 +214,10 @@
   // ---------- cameras ----------
   const V = new THREE.Vector3(), V2 = new THREE.Vector3(), fit = (vf, need, aspect) => Math.atan(Math.max(Math.tan(vf * Math.PI / 360), need / aspect)) * 360 / Math.PI;
   function shoot(dt) {
-    const c = session.player, P = viewCar, asp = w / h, back = input.lookBack ? -1 : 1, v = clamp(c.speed / 95, 0, 1); shake *= Math.exp(-dt * 5); const j = (still ? 0 : 1) * (v * v * .008 + c.rumble * .022 * Math.min(1, c.speed / 20) + shake * .10), jx = (Math.random() - .5) * j, jy = (Math.random() - .5) * j; camera.up.set(0, 1, 0);
+    const c = session.player, P = viewCar, asp = w / h, back = input.lookBack ? -1 : 1, v = clamp(c.speed / 95, 0, 1); shake *= Math.exp(-dt * 5); const j = (still ? 0 : 1) * (v * v * .008 + c.rumble * .022 * Math.min(1, c.speed / 20) + c.soft * .045 * Math.min(1, c.speed / 18) + shake * .10), jx = (Math.random() - .5) * j, jy = (Math.random() - .5) * j; camera.up.set(0, 1, 0);
     const mode = set.cam;
     if (mode === 'chase' || mode === 'far') {
-      const far = mode === 'far', want = c.speed > 4 ? P.h + Math.atan2(c.vy, Math.max(4, c.vx)) * .55 : P.h; camH += Track.wrapPi(want - camH) * (1 - Math.exp(-dt * 9)); const D = (far ? 8.2 : 5.5) + clamp(c.fax * .008, -.35, .22), H = far ? 2.7 : 1.62, a = camH + (back < 0 ? Math.PI : 0), sl = track.val(track.SLOPE, c.s) * Math.cos(Track.wrapPi(a - track.heading(c.s)));
+      const far = mode === 'far', want = c.speed > 4 ? P.h + Math.atan2(c.vy, Math.max(4, c.vx)) * .55 : P.h; camH += Track.wrapPi(want - camH) * (1 - Math.exp(-dt * 7.5)); const D = (far ? 8.2 : 5.5) + clamp(c.fax * .008, -.35, .22), H = far ? 2.7 : 1.62, a = camH + (back < 0 ? Math.PI : 0), sl = track.val(track.SLOPE, c.s) * Math.cos(Track.wrapPi(a - track.heading(c.s)));
       const base = P.y - sl * D * .9; camY = camY === null ? base : camY + (base - camY) * (1 - Math.exp(-dt * 16)); camera.position.set(P.x - Math.sin(a) * D + jx, Math.max(camY, base - .5) + H + jy, P.z - Math.cos(a) * D); camera.fov = fit((far ? 46 : 52) + v * v * 11, .60, asp); camera.lookAt(P.x + Math.sin(a) * 8, P.y + sl * 8 + (far ? .8 : .95), P.z + Math.cos(a) * 8);
     } else {
       const cock = mode === 'cockpit'; me.root.updateMatrixWorld(); V.set(jx * .4, (cock ? .79 : 1.18) + jy * .4, cock ? .13 : -.62); if (back < 0) V.set(0, .86, -2.75); V2.set(back < 0 ? 0 : clamp(c.delta * 4, -1.2, 1.2), cock ? .74 : .60, back * 6 - (back < 0 ? 2.75 : 0)); me.tilt.localToWorld(V); me.tilt.localToWorld(V2); camera.position.copy(V); camera.fov = fit((cock ? 66 : 60) + v * v * 8, .78, asp); camera.up.set(0, 1, 0).applyQuaternion(me.root.quaternion); camera.lookAt(V2);
@@ -251,7 +252,9 @@
     if (input.hits.pit && S.o.mode === 'race' && !S.autopilot) { if (S.me.laps >= S.o.laps - 1 && !S.call) say('Too late to stop', 'warn', 1.4); else { const order = ['soft', 'medium', 'hard', null], i = S.call ? order.indexOf(S.call) : -1; S.callPit(order[i + 1]); } }
     const n = clock.advance(raw); for (let i = 0; i < n; i++) { let q = { ...k, up: i === 0 && edges.up, down: i === 0 && edges.down, wing: i === 0 && edges.wing }; if (a.brakeHelp && S.state === 'green') q = Bot.brakeHelp(c, S.help, q); c.lastThrottle = S.autopilot ? 0 : q.throttle; c.lastBrake = S.autopilot ? 0 : q.brake; S.step(1 / 240, q); }
     if (n) edges = {}; for (const e of S.events) happen(e); S.events.length = 0; if (c.shifted) { sound.burst(.10, .05, c.shifted > 0 ? 1900 : 900); input.rumble(.25, .15, 40, now); c.shifted = 0; } record();
-    if (S.state === 'green') input.rumble(c.rumble * clamp(c.speed / 40, 0, 1) * .55 + c.lock * .8 + clamp(c.spinUp, 0, 1) * .3, c.scrub * .35 + (c.speed > 75 ? .05 : 0) + c.rumble * .3, 60, now);
+    if (S.state === 'green') input.rumble(c.rumble * clamp(c.speed / 40, 0, 1) * .55 + c.soft * .45 * clamp(c.speed / 12, 0, 1) + c.lock * .8 + clamp(c.spinUp, 0, 1) * .3, c.scrub * .45 + c.biting * .30 + clamp(c.tcCut, 0, 1) * .25 + (c.speed > 75 ? .04 : 0) + c.rumble * .3, 60, now);
+    // back on the road with stones on the tyres
+    const dirt = (c.dirt[0] + c.dirt[1] + c.dirt[2] + c.dirt[3]) / 4; if (c.soft) drive.dug = Math.max(drive.dug || 0, dirt); else if (drive.dug) { if (drive.dug > .55 && c.speed > 8) say('Dirty tyres: less grip for a moment', 'warn', 2); drive.dug = 0; }
     if (resultsAt && t > resultsAt) { resultsAt = 0; results(); }
   }
   function menus(now) {

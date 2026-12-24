@@ -42,7 +42,7 @@ const Vehicle = (() => {
    *  about 140 km/h they start to skim; at walking pace a driven wheel climbs on top while a coasting one digs in. */
   function rollDrag(kind, speed, gas) {
     if (kind === SURFACE.GRASS) return .045 + .035 * ease(speed / 15);
-    const low = .50 - .30 * clamp(gas * 5, 0, 1); return (low + (.70 - low) * ease((speed - 4.5) / 12.5)) * (1 - .30 * ease((speed - 38) / 45));
+    const on = clamp(gas * 5, 0, 1), low = .50 - .30 * on; return (low + (.70 - low) * ease((speed - 4.5 - 4.5 * on) / 12.5)) * (1 - .30 * ease((speed - 38) / 45));
   }
 
   // Tyre curve, slip 1 = best grip: half the force at a quarter of the slip, a rounded peak, then a gentle fall to about 78%.
@@ -76,7 +76,7 @@ const Vehicle = (() => {
       this.x = q.x; this.z = q.z; this.h = q.h; this.vx = v; this.vy = 0; this.r = 0; this.s = this.track.wrap(s); this.d = d;
       this.w.fill(v / SPEC.R); this.angle.fill(0); this.ground.fill(3); this.delta = 0; this.ax = this.ay = this.fax = this.fay = this.dax = this.day = 0; this.wing = 0; this.wingWant = false;
       this.gear = 1; while (this.gear < 8 && v > SPEC.gears[this.gear - 1] * .95) this.gear++;
-      this.shift = 0; this.rpm = 5000; this.tcCut = 0; this.hit = 0; this.rumble = 0; this.pitch = this.roll = this.heave = 0; this.power = 0; this.regen = 0; this.lock = 0; this.spinUp = 0; this.scrub = 0; this.soft = 0; this.ask = 0; this.hold = 1e5; this.stopped = 0; this.reverse = false;
+      this.shift = 0; this.rpm = 5000; this.tcCut = 0; this.hit = 0; this.rumble = 0; this.pitch = this.roll = this.heave = 0; this.power = 0; this.regen = 0; this.lock = 0; this.spinUp = 0; this.scrub = 0; this.biting = 0; this.soft = 0; this.ask = 0; this.hold = 1e5; this.stopped = 0; this.reverse = false;
     }
     get speed() { return Math.hypot(this.vx, this.vy); }
     get mass() { return SPEC.mass + this.fuel; }
@@ -177,6 +177,7 @@ const Vehicle = (() => {
       const tight = 1 - .72 * ease((vx - 22) / 38), locking = clamp((this.w[2] - this.w[3]) * 95 * tight, -900 * tight, 900 * tight);
       // anti-lock: each wheel is released before it locks. With one side on slippery ground the other side holds back too, or the car would spin round.
       const free = [1, 1, 1, 1]; if (A.abs && vx > 3) { for (let i = 0; i < 4; i++) free[i] = clamp(1 - (Math.max(-P[i], this.slip[i] * .97 * (P[i] < 0 ? 1 : 0)) - .93) * 4.5, .04, 1); const [a, b, d, e] = free; free[0] = Math.min(a, b + .22); free[1] = Math.min(b, a + .22); free[2] = Math.min(d, e + .08); free[3] = Math.min(e, d + .08); }
+      this.biting = c.brake > .1 && vx > 6 ? 1 - Math.min(...free) : 0; // anti-lock at work, for the controller to report
 
       // --- tyres ---
       const pedal = c.brake * S.brake * S.R, gas = this.reverse ? 1 : c.throttle;
@@ -220,7 +221,7 @@ const Vehicle = (() => {
         const bx = isF ? ox * cd - oy * sd : ox, by = isF ? ox * sd + oy * cd : oy;
         Fx += bx; Fy += by; Mz += px * by - py * bx;
         rough = Math.max(rough, bump * clamp(speed / 25, 0, 1)); if (wx > 6 && kap < -.4) lockMax = Math.max(lockMax, -kap); if (kap > .16 && c.throttle > .1) spinMax = Math.max(spinMax, kap);
-        if (!E.loose) scrub = Math.max(scrub, rho > 1.12 && speed > 8 ? Math.min(1, (rho - 1.12) * .9 + slide * .02) : 0);
+        if (!E.loose && speed > 8) scrub = Math.max(scrub, Math.min(1, Math.max(0, rho - .90) * .55 + (rho > 1.12 ? (rho - 1.12) * .6 + slide * .02 : 0))); // the tyres start to talk just before their best, and shout past it
 
         // heat drifts to where this kind of use would settle; wear follows sliding work
         const use = E.loose ? .3 : Math.min(rho, 2.2), settle = 66 + 40 * use + (use > 1.1 ? 22 * (use - 1.1) : 0) + n * .0018;

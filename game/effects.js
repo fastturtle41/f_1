@@ -1,7 +1,7 @@
 // Tyre smoke, dust, sparks and the rubber left on the road. Smoke is drawn as a checkerboard of pixels, never as soft fog.
 class Effects {
   constructor(scene) {
-    this.N = 260; this.scene = scene; this.p = Array.from({ length: this.N }, () => ({ life: 0 })); this.next = 0;
+    this.N = 420; this.scene = scene; this.p = Array.from({ length: this.N }, () => ({ life: 0 })); this.next = 0;
     const q = new THREE.PlaneGeometry(1, 1), g = this.geo = new THREE.InstancedBufferGeometry(); g.index = q.index; g.attributes = { ...q.attributes }; g.instanceCount = this.N;
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(this.N * 4), 4).setUsage(THREE.DynamicDrawUsage); this.col = new THREE.InstancedBufferAttribute(new Float32Array(this.N * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAt', this.at); g.setAttribute('aCol', this.col);
     const m = this.mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = s => {
@@ -19,6 +19,7 @@ class Effects {
   puff(x, y, z, o) { const p = this.p[this.next = (this.next + 1) % this.N]; Object.assign(p, { x, y, z, vx: 0, vy: 0, vz: 0, size: .5, grow: 1.4, life: .8, max: .8, r: 1, g: 1, b: 1, a: .7, fall: 0 }, o); p.max = p.life; }
   smoke(x, y, z, vx, vz, k) { this.puff(x, y + .15, z, { vx: vx * .25 + (Math.random() - .5), vz: vz * .25 + (Math.random() - .5), vy: .7 + Math.random() * .8, size: .35 + k * .3, grow: 2.2, life: .55 + k * .6, r: .82, g: .83, b: .86, a: .35 + k * .4 }); }
   dust(x, y, z, vx, vz, kind) { const c = kind === 1 ? [.72, .62, .46] : [.34, .42, .20]; this.puff(x, y + .1, z, { vx: vx * .35 + (Math.random() - .5) * 2, vz: vz * .35 + (Math.random() - .5) * 2, vy: 1 + Math.random() * 1.8, size: .28, grow: 1.5, life: .55, r: c[0], g: c[1], b: c[2], a: .7, fall: 1.5 }); }
+  stone(x, y, z, vx, vz, k) { const g = .55 + Math.random() * .35; this.puff(x + (Math.random() - .5) * .3, y + .06, z + (Math.random() - .5) * .3, { vx: vx * (.25 + Math.random() * .5) + (Math.random() - .5) * 5 * k, vz: vz * (.25 + Math.random() * .5) + (Math.random() - .5) * 5 * k, vy: 1.5 + Math.random() * 3.6 * k, size: .07 + Math.random() * .07, grow: 0, life: .35 + Math.random() * .5, r: g, g: g * .9, b: g * .72, a: 1.6, fall: 9.8 }); }
   spark(x, y, z, vx, vz) { this.puff(x + (Math.random() - .5) * .8, y + .06, z + (Math.random() - .5) * .3, { vx: vx * (.45 + Math.random() * .4) + (Math.random() - .5) * 5, vz: vz * (.45 + Math.random() * .4) + (Math.random() - .5) * 5, vy: .6 + Math.random() * 2.6, size: .07 + Math.random() * .05, grow: 0, life: .22 + Math.random() * .4, r: 2.6, g: 1.5 + Math.random() * .6, b: .4, a: 1.4, fall: 7 }); }
   /** One wheel's contact point this frame. dark: 0 = leave nothing. */
   skid(i, x, y, z, hx, hz, width, dark) {

@@ -176,7 +176,7 @@ const Session = (() => {
       if (q.blend < 1) { const b = q.blend * q.blend * (3 - 2 * q.blend); q.x0 += Math.sin(q.h0) * q.v * dt; q.z0 += Math.cos(q.h0) * q.v * dt; x = q.x0 + (x - q.x0) * b; z = q.z0 + (z - q.z0) * b; }
       const from = e.isPlayer ? e.lastS : c.s; e.dist += T.delta(from, s);
       c.x = x; c.z = z; c.h = h; c.y = mix(p.Y); c.s = s; c.d = p.side * 15; q.y = c.y;
-      if (e.isPlayer) { e.lastS = s; c.vx = q.v; c.vy = 0; c.r = 0; c.w.fill(q.v / VehicleRef.SPEC.R); c.delta = 0; c.wing = 0; c.fax = c.fay = 0; c.pitch = c.roll = 0; c.rpm = 4500 + q.v * 160; c.gear = q.v > 12 ? 2 : 1; c.rumble = c.scrub = c.lock = c.spinUp = 0; c.ground.fill(3); c.canWing = c.boosting = false; }
+      if (e.isPlayer) { e.lastS = s; c.vx = q.v; c.vy = 0; c.r = 0; c.w.fill(q.v / VehicleRef.SPEC.R); c.delta = 0; c.wing = 0; c.fax = c.fay = 0; c.pitch = c.roll = 0; c.rpm = 4500 + q.v * 160; c.gear = q.v > 12 ? 2 : 1; c.rumble = c.scrub = c.lock = c.spinUp = c.biting = c.soft = 0; c.ground.fill(3); c.canWing = c.boosting = false; }
       else { c.v = q.v; c.yaw = 0; c.dv = 0; c.brake = q.stage === 'in' ? .5 : 0; c.steer = 0; }
       if (q.i >= p.n - 2) {
         e.lane = null; const r = T.project(c.x, c.z, p.out); c.s = r.s; c.d = r.d;
