@@ -27,7 +27,9 @@ const Vehicle = (() => {
     [SURFACE.GRASS]: [.46, .10, .8], [SURFACE.GRAVEL]: [.52, .34, 1.3],
   };
   // Tyre curve: rises to a peak at 1, then lets go gently to about 81%.
-  const curve = r => Math.sin(1.4 * Math.atan(2.08 * r));
+  const curve = r => Math.sin(1.4 * Math.atan(2.08 * r)), uncurve = f => Math.tan(Math.asin(clamp(f, 0, 1)) / 1.4) / 2.08;
+  /** Wheel angle for a steering input u (-1..1), so that cornering force follows the stick: half stick, half the grip. */
+  const angleFor = (u, v, ayMax) => clamp((SPEC.a + SPEC.b) * u * ayMax / Math.max(v * v, 1) + Math.sign(u) * .045 * uncurve(Math.abs(u)), -SPEC.lock, SPEC.lock);
 
   const ASSISTS = {
     easy: { tc: 1, abs: 1, stability: 1, slipLimit: .92, catch: 1.8, gears: 'auto', wings: 'auto', brakeHelp: 1 },
@@ -98,10 +100,9 @@ const Vehicle = (() => {
       N[0] = Math.max(0, front / 2 - lf); N[1] = Math.max(0, front / 2 + lf); N[2] = Math.max(0, rear / 2 - lr); N[3] = Math.max(0, rear / 2 + lr);
 
       // --- steering ---
-      // Full stick asks for the tightest turn this speed allows, then the slip limit keeps the front tyres near their best angle.
-      const mu0 = TYRES[this.tyre].mu, ayMax = mu0 * (press + down / m), sp2 = Math.max(speed * speed, 1);
-      const range = Math.min(S.lock, L * ayMax / sp2 + S.alphaF * 1.1);
-      let want = clamp(c.steer, -1, 1) * range;
+      // Full stick asks for the tightest turn this speed allows; the slip limit then keeps the front tyres near their best angle.
+      const mu0 = TYRES[this.tyre].mu, ayMax = mu0 * (press + down / m);
+      let want = angleFor(clamp(c.steer, -1, 1), speed, ayMax);
       if (vx > 5) {
         const flow = Math.atan2(vy + S.a * r, vx), lim = S.alphaF * A.slipLimit;
         // when the rear lets go, good hands stop asking the front for more turn and start to steer into the slide
@@ -236,7 +237,7 @@ const Vehicle = (() => {
       return -vn;
     }
   }
-  Vehicle.SPEC = SPEC; Vehicle.TYRES = TYRES; Vehicle.ASSISTS = ASSISTS;
+  Vehicle.SPEC = SPEC; Vehicle.TYRES = TYRES; Vehicle.ASSISTS = ASSISTS; Vehicle.angleFor = angleFor;
   return Vehicle;
 })();
 if (typeof module !== 'undefined') module.exports = Vehicle;

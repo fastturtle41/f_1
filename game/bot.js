@@ -8,10 +8,13 @@ const Bot = (() => {
       const c = this.car, t = c.track, v = Math.max(c.speed, 3), look = 5 + v * .20, i = t.idx(c.s + look);
       // aim at a point on the racing line ahead
       const dx = t.LX[i] - c.x, dz = t.LZ[i] - c.z, dist = Math.hypot(dx, dz), a = TrackRef.wrapPi(Math.atan2(dx, dz) - c.h);
-      const S = VehicleRef.SPEC, L = S.a + S.b, kap = 2 * Math.sin(a) / dist, down = .6 * v * v * t.aero.cl / c.mass, range = Math.min(S.lock, L * VehicleRef.TYRES[c.tyre].mu * (9.81 + down) / (v * v) + S.alphaF * 1.1);
-      const under = kap * v * v / (VehicleRef.TYRES[c.tyre].mu * (9.81 + down)) * .035;
+      const S = VehicleRef.SPEC, L = S.a + S.b, kap = 2 * Math.sin(a) / dist, down = .6 * v * v * t.aero.cl / c.mass, ayMax = VehicleRef.TYRES[c.tyre].mu * (9.81 + down);
+      const use = clamp(kap * v * v / ayMax, -1, 1), under = use * Math.abs(use) * .030;
       const flow = Math.atan2(c.vy, Math.max(c.vx, 3));
-      this.steer = clamp((Math.atan(kap * L) + under + flow * .6 - (c.r - kap * v) * .05) / range, -1, 1);
+      // which stick position gives the wheel angle wanted?
+      const angle = Math.atan(kap * L) + under + flow * .5 - (c.r - kap * v) * .05; let lo = -1, hi = 1;
+      for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; VehicleRef.angleFor(m, v, ayMax) < angle ? lo = m : hi = m; }
+      this.steer = (lo + hi) / 2;
       const fit = Math.sqrt(Math.min(1, Math.min(c.health(0), c.health(1), c.health(2), c.health(3)) / .98)), now = this.v[t.idx(c.s + v * .03)], soon = this.v[t.idx(c.s + v * .10 + 1)], target = Math.min(now, soon) * fit, e = target - v;
       return { steer: this.steer, throttle: e > 0 ? clamp(.25 + e * .7, 0, 1) : 0, brake: e < -.35 ? clamp(-e * .42, 0, 1) : 0 };
     }

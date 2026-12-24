@@ -45,7 +45,7 @@ const Input = (() => {
         const rate = 4.4 * dt; this.steer += clamp(-this.touch.steer - this.steer, -rate, rate); steer = this.steer; gas = this.touch.gas; stop = this.touch.stop; this.device = 'touch';
       } else {
         // keys are all or nothing, so ease them in: slower at speed, quick to let go and to change sides
-        const want = (k.has('left') ? 1 : 0) - (k.has('right') ? 1 : 0), fast = clamp(speed / 85, 0, 1), back = want === 0 || want * this.steer < 0, rate = (back ? 6.0 : 2.7 - 1.0 * fast) * dt * this.sense;
+        const want = (k.has('left') ? 1 : 0) - (k.has('right') ? 1 : 0), fast = clamp(speed / 85, 0, 1), rate = (want * this.steer < 0 ? 6.5 : want === 0 ? 3.0 : 2.8 - .8 * fast) * dt * this.sense;
         this.steer += clamp(want - this.steer, -rate, rate); steer = this.steer;
         this.gas += clamp((k.has('gas') ? 1 : 0) - this.gas, -dt * 12, dt * 5); this.stop += clamp((k.has('stop') ? 1 : 0) - this.stop, -dt * 14, dt * 7); gas = this.gas; stop = this.stop;
       }
